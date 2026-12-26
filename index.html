@@ -64,6 +64,14 @@
            -webkit-backdrop-filter: blur(18px) saturate(145%);
            border: 1px solid rgba(255, 255, 255, 0.14);
        }
+       .overlay-bar {
+           transition: opacity 0.35s ease, transform 0.35s ease;
+       }
+       .overlay-bar.osd-hidden {
+           opacity: 0;
+           transform: translateY(-8px);
+           pointer-events: none !important;
+       }
        .casting-active {
            background: #2563eb !important;
            border-color: #93c5fd !important;
@@ -101,8 +109,8 @@
 
    <!-- REPRODUCTOR -->
    <main id="player-section" class="flex flex-col overflow-hidden select-none">
-       <!-- ENCABEZADO FLOTANTE ADELANTE DEL REPRODUCTOR -->
-       <div class="overlay-bar absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
+       <!-- ENCABEZADO FLOTANTE CON AUTO-OCULTAMIENTO -->
+       <div id="topOverlayBar" class="overlay-bar absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
            <div class="glass-bar rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 pointer-events-auto shadow-2xl">
                <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0 transition">
                    <i data-lucide="menu" class="w-4 h-4"></i>
@@ -149,7 +157,7 @@
        </div>
 
        <!-- CONTROLES FLOTANTES ADELANTE DEL REPRODUCTOR -->
-       <div class="overlay-bar absolute bottom-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none">
+       <div class="absolute bottom-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none">
            <div class="glass-bar rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap pointer-events-auto shadow-2xl">
                <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
                    <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
@@ -247,6 +255,7 @@
    const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo"]);
    const video = document.getElementById("mainVideo");
    const embedFrame = document.getElementById("embedFrame");
+   const topOverlayBar = document.getElementById("topOverlayBar");
    const statusOverlay = document.getElementById("statusOverlay");
    const statusSpinner = document.getElementById("statusSpinner");
    const statusText = document.getElementById("statusText");
@@ -261,7 +270,7 @@
    const tvModal = document.getElementById("tvModal");
 
    let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native";
-   let pendingChannel = null, castSession = null, keepLocalPlaying = true, resumeGuardTimer = null;
+   let pendingChannel = null, castSession = null, keepLocalPlaying = true, resumeGuardTimer = null, topHideTimer = null;
    const unlockedKeys = new Set();
 
    const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
@@ -269,7 +278,20 @@
    const safeIcons = () => { try { lucide.createIcons(); } catch (_) {} };
    const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-   function toggleSidebar() { document.getElementById("appGrid").classList.toggle("hide-sidebar"); }
+   function showTopOverlayTemporarily(delayMs = 4500) {
+       topOverlayBar.classList.remove("osd-hidden");
+       clearTimeout(topHideTimer);
+       if (currentIndex >= 0) {
+           topHideTimer = setTimeout(() => {
+               topOverlayBar.classList.add("osd-hidden");
+           }, delayMs);
+       }
+   }
+
+   function toggleSidebar() {
+       document.getElementById("appGrid").classList.toggle("hide-sidebar");
+       showTopOverlayTemporarily();
+   }
    function showLoading(msg) {
        statusSpinner.classList.remove("hidden");
        statusActions.classList.add("hidden");
@@ -451,6 +473,7 @@
        document.getElementById("playerTitle").textContent = ch.name;
        document.getElementById("currentCat").textContent = ch.cat;
        updateHeaderLogo(ch);
+       showTopOverlayTemporarily(4500);
 
        const extUrl = getExternalUrl(ch);
        if (castSession && !EMBED_TYPES.has(ch.type)) loadMediaOnCast(ch);
@@ -483,127 +506,4 @@
            hls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30 });
            hls.loadSource(ch.url);
            hls.attachMedia(video);
-           hls.on(Hls.Events.MANIFEST_PARSED, () => { hideStatus(); video.play().catch(() => {}); });
-           hls.on(Hls.Events.ERROR, (_, data) => {
-               if (!data.fatal) return;
-               const code = data.response?.code ? ` (HTTP ${data.response.code})` : "";
-               showError(`Error HLS en ${ch.name}: ${data.details}${code}.`, extUrl);
-           });
-       } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-           video.src = ch.url;
-           video.onloadedmetadata = () => { hideStatus(); video.play().catch(() => {}); };
-           video.onerror = () => showError(`No se pudo reproducir ${ch.name}.`, extUrl);
-       } else if (cleanUrl.endsWith(".mpd") && window.dashjs) {
-           dashPlayer = dashjs.MediaPlayer().create();
-           dashPlayer.initialize(video, ch.url, true);
-           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, hideStatus);
-           dashPlayer.on(dashjs.MediaPlayer.events.ERROR, () => showError(`Error DASH en ${ch.name}.`, extUrl));
-       } else {
-           video.src = ch.url;
-           video.oncanplay = () => { hideStatus(); video.play().catch(() => {}); };
-           video.onerror = () => showError(`No se pudo reproducir ${ch.name}.`, extUrl);
-       }
-   }
-
-   function retryCurrent() { if (currentIndex >= 0) playChannel(currentIndex); }
-   function prevChannel() { playChannel(currentIndex > 0 ? currentIndex - 1 : channels.length - 1); }
-   function nextChannel() { playChannel(currentIndex >= 0 && currentIndex < channels.length - 1 ? currentIndex + 1 : 0); }
-   function togglePlay() {
-       if (currentIndex === -1) return playChannel(0);
-       if (EMBED_TYPES.has(currentType)) {
-           if (currentType === "youtube") embedFrame.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
-           return;
-       }
-       if (video.paused) { keepLocalPlaying = true; video.play().catch(() => {}); }
-       else { keepLocalPlaying = false; clearTimeout(resumeGuardTimer); video.pause(); }
-   }
-   function seekBy(sec) {
-       if (currentType !== "native") return;
-       const sk = video.seekable;
-       if (!sk || !sk.length) return;
-       video.currentTime = Math.min(sk.end(sk.length - 1), Math.max(sk.start(0), video.currentTime + sec));
-   }
-   function setVolume(v) { video.volume = Number(v); }
-   function handleFullscreen() {
-       const el = document.getElementById("player-section");
-       if (!document.fullscreenElement && !document.webkitFullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch(() => {});
-       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch(() => {});
-   }
-
-   function setCastUi(active, name = "Smart TV") {
-       document.getElementById("castBtn").classList.toggle("casting-active", active);
-       const badge = document.getElementById("castBadge");
-       badge.classList.toggle("hidden", !active);
-       badge.classList.toggle("flex", active);
-       document.getElementById("castDeviceLabel").textContent = `Cast: ${name}`;
-   }
-
-   window["__onGCastApiAvailable"] = (ok) => {
-       if (!ok || !window.cast?.framework) return;
-       const ctx = cast.framework.CastContext.getInstance();
-       ctx.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
-       ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (ev) => {
-           if (ev.sessionState === cast.framework.SessionState.SESSION_STARTED || ev.sessionState === cast.framework.SessionState.SESSION_RESUMED) {
-               castSession = ctx.getCurrentSession();
-               setCastUi(true, castSession?.getCastDevice()?.friendlyName || "Smart TV");
-               keepLocalPlaying = true;
-               if (currentIndex >= 0) loadMediaOnCast(channels[currentIndex]);
-               if (currentType === "native" && video.paused) video.play().catch(() => {});
-           } else if (ev.sessionState === cast.framework.SessionState.SESSION_ENDED) {
-               castSession = null;
-               setCastUi(false);
-           }
-       });
-   };
-
-   async function triggerCast() {
-       if (currentIndex === -1) return;
-       const ch = channels[currentIndex];
-       keepLocalPlaying = true;
-       if (currentType === "native" && video.paused) video.play().catch(() => {});
-
-       if (!EMBED_TYPES.has(currentType) && window.cast?.framework) {
-           try {
-               await cast.framework.CastContext.getInstance().requestSession();
-               if (video.paused) video.play().catch(() => {});
-               return;
-           } catch (e) { if (e === "cancel") return; }
-       }
-       if (!EMBED_TYPES.has(currentType) && "remote" in video) {
-           try {
-               await video.remote.prompt();
-               if (video.paused) video.play().catch(() => {});
-               return;
-           } catch (_) {}
-       }
-       document.getElementById("streamUrlCopy").value = getExternalUrl(ch);
-       tvModal.classList.remove("hidden"); tvModal.classList.add("flex");
-   }
-   function closeTvModal() { tvModal.classList.add("hidden"); tvModal.classList.remove("flex"); }
-   function copyStreamUrl() { const i = document.getElementById("streamUrlCopy"); i.select(); navigator.clipboard?.writeText(i.value); }
-
-   if ("remote" in video) {
-       video.remote.addEventListener("connect", () => {
-           setCastUi(true, "Smart TV");
-           if (keepLocalPlaying && video.paused) video.play().catch(() => {});
-       });
-       video.remote.addEventListener("disconnect", () => setCastUi(false));
-   }
-
-   document.addEventListener("keydown", (e) => {
-       if (!pinModal.classList.contains("hidden")) { if (e.key === "Escape") closePinModal(); return; }
-       if (!tvModal.classList.contains("hidden")) { if (e.key === "Escape") closeTvModal(); return; }
-       if (document.activeElement === document.getElementById("searchInput")) return;
-       if (e.key === "ArrowUp" || e.key === "ChannelUp") { e.preventDefault(); prevChannel(); }
-       else if (e.key === "ArrowDown" || e.key === "ChannelDown") { e.preventDefault(); nextChannel(); }
-       else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
-       else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(10); }
-       else if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); togglePlay(); }
-   });
-
-   document.getElementById("searchInput").oninput = (e) => renderList(e.target.value);
-   renderList();
-   safeIcons();
-</script>
-</body>
-</html>
+           hls.on(Hls.Events.MANIFEST

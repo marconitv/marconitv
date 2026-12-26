@@ -86,7 +86,6 @@
                    </div>
                    <div>
                        <h1 class="text-lg font-black italic uppercase leading-none">MARCONI <span class="text-blue-400">TV</span></h1>
-                       <span class="text-[10px] text-zinc-400 font-bold tracking-widest uppercase">Edition 2026</span>
                    </div>
                </div>
                <button type="button" onclick="toggleSidebar()" title="Ocultar lista" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl">
@@ -160,9 +159,9 @@
                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                        <span>-10s</span>
                    </button>
-                   <button type="button" onclick="togglePlay()" title="Play / Pausa" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-black">
+                   <button type="button" onclick="togglePlay()" title="PLAY / PAUSA" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-black">
                        <span id="playBtnWrap"><i data-lucide="play" class="w-4 h-4 fill-white"></i></span>
-                       <span id="playLabel">Play</span>
+                       <span id="playLabel">PLAY</span>
                    </button>
                    <button type="button" onclick="seekBy(10)" title="Avanzar 10s" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold">
                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
@@ -188,7 +187,7 @@
                    </button>
                    <button type="button" onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5">
                        <i data-lucide="maximize" class="w-4 h-4"></i>
-                       <span class="hidden md:inline">Fullscreen</span>
+                       <span class="hidden md:inline">PANTALLA COMPLETA</span>
                    </button>
                </div>
            </div>
@@ -237,7 +236,7 @@
        { name: "C5N", type: "youtube", channelId: "UCFgk2Q2mVO1BklRQhSv6p0w", logo: "https://www.appcreator24.com/srv/imgs/seccs/34145518_ico.png?ts=1798273474", cat: "YouTube" },
        { name: "CANAL 4 SANTA MARÍA", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0e1/index.m3u8?token=miguel2026", logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfAWtwo7AZuwm4NenJo74BhVyeZQ9r41k2jkkK4KbC0A&s=10", cat: "HLS", pin: "1234" },
        { name: "QUIERO MUSICA", type: "youtube", channelId: "UCAFrs1tFvZB0WclEiU03DnA", logo: "https://www.appcreator24.com/srv/imgs/seccs/34954140_ico.png?ts=1798273680", cat: "YouTube" },
-       { name: "FM VIDA", type: "youtube", channelId: "UC4R8DWoMoI7CAwX8_LjQHig", logo: "", cat: "YouTube" },
+       { name: "FM VIDA", type: "youtube", channelId: "UC4R8DWoMoI7CAwX8_LjQHig", logo: "https://www.appcreator24.com/srv/imgs/seccs/34954140_ico.png?ts=1798275513", cat: "YouTube" },
        { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "", cat: "Twitch" },
        { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "", cat: "Kick" },
        { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "", cat: "Dailymotion" },
@@ -290,7 +289,7 @@
        document.getElementById("playBtnWrap").innerHTML = playing
            ? '<i data-lucide="pause" class="w-4 h-4 fill-white"></i>'
            : '<i data-lucide="play" class="w-4 h-4 fill-white"></i>';
-       document.getElementById("playLabel").textContent = playing ? "Pausa" : "Play";
+       document.getElementById("playLabel").textContent = playing ? "PAUSA" : "PLAY";
        safeIcons();
    }
 
@@ -308,11 +307,19 @@
    function updateClock() {
        const now = new Date();
        document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
-           timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+           timeZone: "America/Argentina/Buenos_Aires",
+           hour: "2-digit",
+           minute: "2-digit",
+           second: "2-digit",
+           hour12: false
        }).format(now);
        document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
-           timeZone: "America/Argentina/Buenos_Aires", weekday: "short", day: "2-digit", month: "short", year: "numeric"
-       }).format(now).replaceAll(".", "").toUpperCase();
+           timeZone: "America/Argentina/Buenos_Aires",
+           weekday: "long",
+           day: "2-digit",
+           month: "long",
+           year: "numeric"
+       }).format(now).toUpperCase();
    }
    updateClock(); setInterval(updateClock, 1000);
 

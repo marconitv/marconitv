@@ -8,64 +8,20 @@
    <script src="https://unpkg.com/lucide@latest"></script>
    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
    <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
-   <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
    <style>
        @import url('https://fonts.googleapis.com/css2?family=Onest:wght@300;400;700;900&display=swap');
-
-       body {
-           font-family: 'Onest', sans-serif;
-           background-color: #050505;
-           color: white;
-           margin: 0;
-           overflow: hidden;
-           height: 100vh;
-       }
-       .grid-container {
-           display: grid;
-           grid-template-areas: "nav main";
-           grid-template-columns: 350px 1fr;
-           height: 100vh;
-       }
+       body { font-family: 'Onest', sans-serif; background: #050505; color: #fff; margin: 0; overflow: hidden; height: 100vh; }
+       .grid-container { display: grid; grid-template-areas: "nav main"; grid-template-columns: 350px 1fr; height: 100vh; }
        @media (max-width: 1024px) {
-           .grid-container {
-               grid-template-areas:
-                   "main"
-                   "nav";
-               grid-template-columns: 1fr;
-               grid-template-rows: 38vh 62vh;
-           }
-       }
-       #player-section:fullscreen,
-       #player-section:-webkit-full-screen {
-           width: 100vw;
-           height: 100vh;
-           background: black;
+           .grid-container { grid-template-areas: "main" "nav"; grid-template-columns: 1fr; grid-template-rows: 38vh 62vh; }
        }
        #sidebar { grid-area: nav; min-height: 0; }
        #player-section { grid-area: main; min-height: 0; }
        .custom-scroll::-webkit-scrollbar { width: 6px; }
-       .custom-scroll::-webkit-scrollbar-track { background: #0a0a0a; }
        .custom-scroll::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
-       .active-channel {
-           background: linear-gradient(90deg, #1e3a8a 0%, #09090b 100%) !important;
-           border-left: 4px solid #3b82f6 !important;
-       }
-       .video-gradient-top {
-           background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
-       }
-       .video-gradient-bottom {
-           background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
-       }
+       .active-channel { background: linear-gradient(90deg, #1e3a8a 0%, #09090b 100%) !important; border-left: 4px solid #3b82f6 !important; }
        video, iframe { outline: none; object-fit: contain; }
-       button:focus, [tabindex="0"]:focus, input:focus {
-           outline: 2px solid #3b82f6 !important;
-           outline-offset: 2px;
-       }
-       .casting-active {
-           background-color: #2563eb !important;
-           color: #ffffff !important;
-           box-shadow: 0 0 15px rgba(59, 130, 246, 0.7);
-       }
+       button:focus, [tabindex="0"]:focus, input:focus { outline: 2px solid #3b82f6 !important; outline-offset: 2px; }
    </style>
 </head>
 <body>
@@ -73,530 +29,219 @@
    <aside id="sidebar" class="bg-zinc-950 border-r border-zinc-800 flex flex-col overflow-hidden">
        <div class="p-5 space-y-4 shrink-0">
            <div class="flex items-center gap-3">
-               <div class="bg-blue-600 p-2 rounded-lg shadow-lg shadow-blue-900/20">
-                   <i data-lucide="tv-2" class="text-white w-5 h-5"></i>
-               </div>
-               <h1 class="text-xl font-black tracking-tighter italic uppercase">MARCONI <span class="text-blue-500">TV</span></h1>
+               <div class="bg-blue-600 p-2 rounded-lg"><i data-lucide="tv-2" class="w-5 h-5"></i></div>
+               <h1 class="text-xl font-black italic uppercase">MARCONI <span class="text-blue-500">TV</span></h1>
            </div>
-           <div class="relative">
-               <i data-lucide="search" class="absolute left-3 top-3 w-4 h-4 text-zinc-500"></i>
-               <input id="searchInput" type="text" placeholder="Buscar entre canales..."
-                      class="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
-           </div>
+           <input id="searchInput" type="text" placeholder="Buscar canal o plataforma..."
+                  class="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
        </div>
        <div id="channelList" class="flex-1 overflow-y-auto custom-scroll px-3 pb-10 space-y-1"></div>
    </aside>
 
-   <main id="player-section" class="relative group bg-black flex flex-col overflow-hidden">
-       <div class="overlay-bar absolute top-0 left-0 w-full z-20 p-5 md:p-8 video-gradient-top transition-opacity duration-500 pointer-events-none">
-           <div class="flex items-start justify-between gap-4">
-               <div class="flex items-center gap-4 md:gap-6 min-w-0">
-                   <img id="currentLogo" src="" class="w-12 h-12 md:w-20 md:h-20 object-contain bg-white rounded-lg p-1.5 shadow-2xl hidden shrink-0" onerror="this.style.display='none'">
-                   <div class="min-w-0">
-                       <span id="currentCat" class="text-blue-500 font-bold text-[10px] md:text-xs uppercase tracking-[0.2em]">SINTONIZANDO</span>
-                       <h2 id="playerTitle" class="text-2xl md:text-4xl lg:text-5xl font-black uppercase leading-tight truncate">Selecciona un canal</h2>
-                   </div>
-               </div>
-               <div class="flex flex-col items-end gap-2 shrink-0 text-right">
-                   <div class="bg-black/75 backdrop-blur-md border border-white/15 px-4 py-2 rounded-xl shadow-lg">
-                       <div id="arClock" class="text-xl md:text-2xl font-black tracking-wider tabular-nums leading-none">00:00:00</div>
-                       <div id="arDate" class="text-[10px] md:text-xs text-blue-400 font-bold uppercase tracking-widest mt-1">-- --- ----</div>
-                   </div>
-                   <div id="castStatusBadge" class="hidden items-center gap-2 bg-blue-600/90 backdrop-blur-md px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-lg">
-                       <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-                       <span id="castDeviceName">En ambos dispositivos</span>
-                   </div>
-               </div>
+   <main id="player-section" class="relative bg-black flex flex-col overflow-hidden">
+       <div class="flex items-start justify-between gap-4 p-5 bg-zinc-950/90 border-b border-zinc-800 shrink-0">
+           <div class="min-w-0">
+               <span id="currentCat" class="text-blue-400 text-xs font-bold uppercase tracking-widest">SINTONIZANDO</span>
+               <h2 id="playerTitle" class="text-2xl md:text-4xl font-black uppercase truncate">Selecciona un canal</h2>
+           </div>
+           <div class="text-right shrink-0 bg-zinc-900 border border-zinc-800 px-3 py-2 rounded-xl">
+               <div id="arClock" class="text-lg font-black tabular-nums leading-none">00:00:00</div>
+               <div id="arDate" class="text-[10px] text-blue-400 font-bold uppercase mt-1">-- --- ----</div>
            </div>
        </div>
 
        <div class="flex-1 relative flex items-center justify-center bg-zinc-950">
-           <video id="mainVideo" class="w-full h-full max-h-screen" playsinline crossorigin="anonymous" x-webkit-airplay="allow"></video>
+           <video id="mainVideo" class="w-full h-full" playsinline controls crossorigin="anonymous"></video>
            <iframe id="embedFrame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-           <div id="audioOverlay" class="hidden absolute inset-0 flex-col items-center justify-center bg-zinc-950 gap-4 pointer-events-none">
-               <img id="audioLogo" src="" class="w-28 h-28 md:w-36 md:h-36 object-contain bg-white rounded-2xl p-3 shadow-2xl" onerror="this.style.display='none'">
-               <div class="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-widest">
-                   <i data-lucide="radio" class="w-4 h-4"></i>
-                   <span id="audioFormatLabel">AUDIO EN VIVO</span>
-               </div>
+           <div id="loader" class="hidden absolute inset-0 flex items-center justify-center bg-black/50">
+               <div class="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
            </div>
-           <div id="loader" class="absolute inset-0 flex items-center justify-center bg-black/50 z-10 hidden">
-               <div class="animate-spin rounded-full h-14 w-14 border-4 border-blue-600 border-t-transparent"></div>
+           <div id="fallbackBox" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-zinc-900 border border-zinc-700 px-4 py-3 rounded-xl text-xs flex items-center gap-3 z-20">
+               <span id="fallbackText">Señal con restricción de reproductor.</span>
+               <a id="fallbackLink" href="#" target="_blank" rel="noopener" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg font-bold">Abrir externo</a>
            </div>
-           <div id="signalToast" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 bg-zinc-900/95 border border-zinc-700 text-zinc-100 px-4 py-2 rounded-xl text-xs font-semibold z-20 shadow-xl whitespace-nowrap"></div>
        </div>
 
-       <div class="overlay-bar absolute bottom-0 left-0 w-full z-20 p-5 md:p-8 video-gradient-bottom transition-opacity duration-500">
-           <div class="flex items-center justify-between gap-4 flex-wrap">
-               <div class="flex items-center gap-2 md:gap-3">
-                   <button onclick="prevChannel()" title="Canal anterior" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
-                       <i data-lucide="skip-back" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
-                   </button>
-                   <button onclick="seekBy(-10)" title="Retroceder 10 segundos" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
-                       <i data-lucide="rotate-ccw" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
-                   </button>
-                   <button id="playToggleBtn" onclick="togglePlay()" title="Reproducir / Pausar" class="hover:scale-110 active:scale-95 transition-all bg-blue-600 hover:bg-blue-500 p-3.5 rounded-full shadow-lg shadow-blue-900/40">
-                       <span id="playBtnWrap"><i data-lucide="play" class="w-6 h-6 md:w-7 md:h-7 fill-white text-white"></i></span>
-                   </button>
-                   <button onclick="seekBy(10)" title="Avanzar 10 segundos" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
-                       <i data-lucide="rotate-cw" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
-                   </button>
-                   <button onclick="nextChannel()" title="Canal siguiente" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
-                       <i data-lucide="skip-forward" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
-                   </button>
-                   <div class="hidden sm:flex items-center gap-3 bg-white/5 p-2 px-4 rounded-2xl border border-white/10 ml-2">
-                       <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400"></i>
-                       <input type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-20 md:w-32 accent-blue-500 cursor-pointer">
-                   </div>
-               </div>
-               <div class="flex items-center gap-3">
-                   <button id="castBtn" onclick="triggerCast()" title="Transmitir en ambos dispositivos (TV + Aquí)" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 text-white p-3 md:px-5 md:py-3 rounded-full font-bold text-sm transition-all active:scale-95">
-                       <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                           <path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm18-7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7zM1 10v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
-                       </svg>
-                       <span class="hidden lg:inline">TRANSMITIR</span>
-                   </button>
-                   <button onclick="handleFullscreen()" class="flex items-center gap-2 bg-blue-600 text-white px-5 md:px-8 py-3 rounded-full font-black text-sm md:text-base hover:bg-blue-500 transition-all shadow-xl active:translate-y-1">
-                       <i data-lucide="maximize" class="w-5 h-5"></i>
-                       <span class="hidden md:inline">PANTALLA COMPLETA</span>
-                   </button>
-               </div>
+       <div class="flex items-center justify-between gap-2 p-4 bg-zinc-950 border-t border-zinc-800 flex-wrap shrink-0">
+           <div class="flex items-center gap-2">
+               <button onclick="prevChannel()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-xl text-xs font-bold">Anterior</button>
+               <button onclick="seekBy(-10)" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-xl text-xs font-bold">-10s</button>
+               <button onclick="togglePlay()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl text-xs font-black">Play/Pausa</button>
+               <button onclick="seekBy(10)" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-xl text-xs font-bold">+10s</button>
+               <button onclick="nextChannel()" class="bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-xl text-xs font-bold">Siguiente</button>
            </div>
+           <button onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl text-xs font-black">Pantalla completa</button>
        </div>
    </main>
 </div>
 
-<div id="tvModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-zinc-800 pb-4">
-            <h3 class="font-black text-lg uppercase">Reproducir en Ambos (TV + Aquí)</h3>
-            <button onclick="closeTvModal()" class="text-zinc-400 hover:text-white p-1">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-        </div>
-        <div class="space-y-3 text-sm text-zinc-300">
-            <p class="text-zinc-400">Compatible con <strong>Samsung (Tizen)</strong> y <strong>LG (webOS)</strong>.</p>
-            <div class="flex items-center gap-2 pt-2">
-                <input id="streamUrlCopy" type="text" readonly class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-300 font-mono">
-                <button onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">Copiar</button>
-            </div>
-        </div>
-        <button onclick="closeTvModal()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-2.5 rounded-xl text-sm transition-colors">Listo</button>
-    </div>
-</div>
-
 <script>
    const channels = [
-      
-       { name: "TELEFE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a08a/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34579040_ico.png?ts=1795747458", cat: "NACIONALES" },
-       { name: "EL TRECE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a07b/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647739_ico.png?ts=1795747794", cat: "NACIONALES" },
-       { name: "EL NUEVE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a08k/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647692_ico.png?ts=1798012039", cat: "NACIONALES" },
-      { name: "AMERICA TV", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a094/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647720_ico.png?ts=1798012548", cat: "NACIONALES" },
-        { name: "CANAL SIETE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0ec/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/33363751_ico.png?ts=1798012747", cat: "NACIONALES" },     
-      { name: "NET TV", url: "https://unlimited1-buenosaires.dps.live/nettv/nettv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/8021288_ico.png?ts=1795747925", cat: "NACIONALES" },
-       { name: "ALPHA TV", url: "https://redirector.rudo.video/hls-video/c54ac2799874375c81c1672abb700870537c5223/bravo/bravo.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33869956_ico.png?ts=1795748035", cat: "NACIONALES" },
-         { name: "TN", url: "https://live-01-01-tn.vodgc.net/TN_DAI_Beta/index.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/39760086_ico.png?ts=1795780297", cat: "NOTICIAS" },
-       { name: "+PERFIL", url: "https://unlimited1-buenosaires.dps.live/perfiltv/perfiltv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/26336699_ico.png?ts=1795780495", cat: "NOTICIAS" },
-       { name: "TYC SPORTS", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a06x/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/38975687_ico.png?ts=1795780622", cat: "DEPORTES" },
-      { name: "C5N", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a05v/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343205/svtomvm729gbibz9ofsq.png", cat: "Noticias" },
-       { name: "LN+", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a05y/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344457/fcjc3stfsqmhfiwhg3gl.png", cat: "Noticias" },
-{ name: "METRO", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a06l/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/36940858_ico.png", cat: "VARIEDADES" },
-       { name: "CANAL 9 LITORAL", url: "https://stream.arcast.live/canal9litoralhd/ngrp:canal9litoralhd_all/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343169/jhcykgqwd6muxddjsi6b.png", cat: "Aire" },
-       { name: "CRONICA TV", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a05w/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343495/lfiirtos0kntrahjmmro.png", cat: "Noticias" },
-       { name: "CANAL 26", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a05x/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343427/vhidvtxodaxhsijzvbok.png", cat: "Noticias" },
-       { name: "RTS", url: "https://joy.nx-pc.edge-apps.net/hls/8hdof-e4mmh-nbj00-biga5.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1714690363/e6qrjkrewqzvavedhic1.png", cat: "Santa Fe" },
-       { name: "AR/12", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0dz/index.m3u8?token=miguel2026", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiKOMDeOVOusk6uLLUgkWP3rsUmxqJQWWnxdTLVom0n5roDk6uiJzG__g6f5tcpq1FiO3N07j_AWfvkPs9feehAK0RQB12yt-3BKdQbSbJgp_AT9zd0OeVg7A-3lwKe2EE6tQiJb-5LkaKVsMoqOK1c2A5GKYo-mrgU6y8ZDI2ifWjt1a1cm4rb3l3N_7o/s2366/Ar12.png", cat: "Noticias" },
-      { name: "CIUDAD MAGAZINE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a06m/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344483/ze80dpksdnhmtrrir0jy.png", cat: "Variedad" },
-      { name: "FOX SPORTS", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a085/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344065/kq9nkzim7pr4yk6cgjja.png", cat: "Deportes" },
-       { name: "FOX SPORTS 2", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a09b/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344086/ga6vdlikxfa3c8puixeq.png", cat: "Deportes" },
-       { name: "FOX SPORTS 3", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a06y/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344107/fdnnmnk6gnmfoggvvh8t.png", cat: "Deportes" },
-       { name: "ESPN", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a099/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343656/cxuieragbu4epuhxo7in.png", cat: "Deportes" },
-       { name: "ESPN 2", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a098/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343621/dvoznks55wyxhidxt5tz.png", cat: "Deportes" },
-       { name: "ESPN 3", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a09a/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343670/ypj5fzsecjbhs6itvldj.png", cat: "Deportes" },
-       { name: "ESPN 4", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a084/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1708005521/wazxwdf0tycbg0qc6jwt.png", cat: "Deportes" },
-       { name: "DSPORTS", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0ef/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/38373623_ico.png", cat: "Deportes" },
-       { name: "DSPORTS 2", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0ee/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/38373635_ico.png", cat: "Deportes" },
-       { name: "DEPORTV", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a07f/index.m3u8?token=miguel2026", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1749237097/ktodxvqmqpbo1lhl452v.png", cat: "Deportes" },
-{ name: "AMÉRICA SPORTS", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a061/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/36918920_ico.png", cat: "Deportes" },
-      { name: "TNT SPORTS PREMIUM", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a06z/index.m3u8?token=miguel2026", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhFGKqUAU9_m8xAypVgs44ZuoQCaMoaXAMvLHC0YRY_bD6LLYCTFXLw18eYTN1zV2TkR1P3E4mIPlyYus7nOEkk0ws29Gc2uyQj-X_0-qvWsxa5NAGE7lnCsJMThrgOoBdE930AxpzpXQyHfkr2M3oBvFUvKXvTt-Yo-5uBmbHUTzwKntbgwJhcTrF0nEs/s200/472970723_600071056130905_7686830705336578560_n.png", cat: "Premium" },
-       { name: "ESPN PREMIUM", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a086/index.m3u8?token=miguel2026", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEifAvhv6KpqU-k2oz-q8WYx-4xxhQ-VFb-6v6uE5w9e9xGiLTVqfnvuj_VLFJfhnQU3G6oZrGNupI5rv9WRM-_GSsZpi9zdqIpT2ZHMx0BOP7lev64k0FSzLWOGV1mHY1VmsOXENBihGDWlbO6Jy52LfGALpDEDiLU0NhPZziVvowWf0RvIX0xluoF_M-k/s200/789-removebg-preview.png", cat: "Premium" },
-       { name: "DISNEY CHANNEL", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/disney_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343539/hbtoaryt4rspl7nuvo5f.png", cat: "Niños" },
-       { name: "DISNEY JR.", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/disneyjr_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343555/qquu2rgawhx5vewx5k5s.png", cat: "Niños" },
-       { name: "CARTOON NETWORK", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/cartoon_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343459/qeyq8c2njqjrpfvzwhmz.png", cat: "Niños" },
-       { name: "TOONCAST", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/tooncast_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345162/dr9opo1wgzz6rjqestvs.png", cat: "Niños" },
-       { name: "ZOO MOO", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/zoomoo_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345870/wz2y1iajjlrvbuajnsw9.png", cat: "Niños" },
-       { name: "PAKA PAKA", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/pkpk_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344683/o5wmeruzw6cwdozlkb64.png", cat: "Niños" },
-       { name: "BABY TV", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/babytv_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343332/k6apxdxseirljmuvoctg.png", cat: "Niños" },
-       { name: "CANAL INFANTIL", url: "https://joy.nx-pc.edge-apps.net/hls/d45pa-2lfp1-e8p5j-3k22i.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684348314/yvbj7oz3ujktnle6so2a.png", cat: "Niños" },
-       { name: "PLIM PLIM TV", url: "https://joy.nx-pc.edge-apps.net/hls/mb6hp-85n73-pedjc-o07ef.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1750353500/e02amybvvycqtiovtkxy.png", cat: "Niños" },
-       { name: "FX", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/fx_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1738861342/mxqccbweqij3th5jni3m.png", cat: "Cine" },
-       { name: "CINEMAX", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/cinemax_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344640/awvuauzeynupv9g4w55w.png", cat: "Cine" },
-       { name: "MULTIPREMIER", url: "https://joy.nx-pc.edge-apps.net/hls/k9bpa-nd884-2a06l-640e1.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346044/hzxoskqpdbco2grcfs1k.png", cat: "Cine" },
-       { name: "CINECANAL", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/cinecanal_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346192/wlqczqrkvqmrr4khdekf.png", cat: "Cine" },
-       { name: "TNT", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/yythzps63vn00000245fkb6ah5w93eyw_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345114/pe7pbo0c5bycumcxxcdf.png", cat: "Cine" },
-       { name: "EUROPA EUROPA", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/europa_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1738069963/jyv6t42pjooaxfefm25e.png", cat: "Cine" },
-       { name: "FILM & ARTS", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/filmsarts_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346138/os0793nnsdcby18gttcg.png", cat: "Cine" },
-       { name: "GOLDEN", url: "https://joy.nx-pc.edge-apps.net/hls/3ndhm-1aci9-g528l-oblaf.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345548/waykhtjrltosfh3wiqkl.png", cat: "Cine" },
-       { name: "AMC", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/amc_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344432/rpwhd2jsw6f45i468bew.png", cat: "Cine" },
-       { name: "STAR CHANNEL", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/foxhd_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343392/ta0eesxgcjxhxhikcxyo.png", cat: "Cine" },
-       { name: "WARNER CHANNEL", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/warner_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345322/xagr6s4ajzppkxqk9gna.png", cat: "Cine" },
-       { name: "TNT SERIES", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/ys5dsbmbhj0n00000246u0bv0ntrqybu_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345574/crvpq9vwaupct2wumr9l.png", cat: "Cine" },
-       { name: "TNT NOVELAS", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/t8xqrnk00000253cu7nwb24ejzgzxj9d_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1689266233/wyegs5ojarqf4qonqjp0.png", cat: "Novelas" },
-       { name: "SPACE", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/space_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344768/jr9kvm8tcjv7aiqblavz.png", cat: "Cine" },
-       { name: "VOLVER", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/volver_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345294/e2f2jre2m3ydeaevxczs.png", cat: "Cine" },
-       { name: "CINE.AR", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/cinear_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345516/udplad6zrky9yvhyhat5.png", cat: "Cine" },
-       { name: "TCM", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/tcm_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345600/btr9auc3hlqghyu7e7z0.png", cat: "Cine" },
-       { name: "STAR TVE", url: "https://joy.nx-pc.edge-apps.net/hls/k4jn-k8e9h-i267a-acckf.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346330/dugkog0m3cpan5ct2w2k.png", cat: "Cine" },
-       { name: "A3SERIES", url: "https://joy.nx-pc.edge-apps.net/hls/e2f1o-66f4a-9m7dn-aphj2.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1682169146/ztlcxgcuqiquwpljsfut.png", cat: "Novelas" },
-       { name: "A3CINE", url: "https://joy.nx-pc.edge-apps.net/hls/kpnai-5f8d4-1pmch-5h5oe.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1682169336/gwe0estuudnrotgm0a1t.png", cat: "Cine" },
-       { name: "LAS ESTRELLAS", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/cestrellas_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343712/x8gr1lfymel9mphjsilz.png", cat: "Novelas" },
-       { name: "RCN NOVELAS", url: "https://joy.nx-pc.edge-apps.net/hls/d89mh-phk3-5cmmm-343i3.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684348415/qg7endigoqpzeq4mgbvu.png", cat: "Novelas" },
-       { name: "PASIONES", url: "https://joy.nx-pc.edge-apps.net/hls/52eb-m1lik-hb373-d4bn1.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346766/k7fwhb1tfjjmzjwj0ydu.png", cat: "Novelas" },
-       { name: "NOVELISIMA", url: "https://joy.nx-pc.edge-apps.net/hls/jlg10-a783n-d578n-mo8ch.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1750785888/tbxfsnmbgjbsielt5job.png", cat: "Novelas" },
-       { name: "KANAL D DRAMA", url: "https://joy.nx-pc.edge-apps.net/hls/i37hj-60mnd-n2kjo-2bljm.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1720111155/uja0cmn8jgkhlnaj0ylf.png", cat: "Novelas" },
-       { name: "HBO", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hbo_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344148/ydjbqizsk5ivxmecww98.png", cat: "HBO Premium" },
-       { name: "HBO 2", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hbo2_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344172/ytykblekpiypt6ispkcf.png", cat: "HBO Premium" },
-       { name: "HBO +", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hboplus_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344200/cizhn0isnfauczmybgop.png", cat: "HBO Premium" },
-       { name: "HBO POP", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hbopop_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345430/sj8snppqk04loiqjaaqm.png", cat: "HBO Premium" },
-       { name: "HBO XTREME", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hboxtr_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344622/fmxc4uqlul9uqc3pcmxh.png", cat: "HBO Premium" },
-       { name: "HBO MUNDI", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hbomund_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344600/z0ecxrdo1hm2paiy4vab.png", cat: "HBO Premium" },
-       { name: "HBO FAMILY", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hbofam_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344187/kzwx3nq6xbfdtbeobib5.png", cat: "HBO Premium" },
-       { name: "HBO SIGNATURE", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/hbosig_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344220/rtvwm504qp58fuhwwrdn.png", cat: "HBO Premium" },
-       { name: "CINE PREMIUM", url: "https://joy.nx-pc.edge-apps.net/hls/d4bhf-fflam-b5fon-7kcff.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345688/s1gwqr9b7ipbxy4jm2cp.png", cat: "Cine" },
-       { name: "CINE FAMILIAR", url: "https://joy.nx-pc.edge-apps.net/hls/14nj5-o3nib-lfdgo-ha1ib.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345713/ikagari0fl7tttbrotfb.png", cat: "Cine" },
-       { name: "CINE HISPANO", url: "https://joy.nx-pc.edge-apps.net/hls/pf7b-4746p-o4dp5-5angp.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345736/dustkhfhwtbduu0zrl5n.png", cat: "Cine" },
-       { name: "DHE", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/dhe_hls/playlist.m3u8", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgcDmRkdIMcNM8GEajhM_SxqrX4TR3xWtJA_pApMUNEnVI8qGBvb_rjAUOwmZ3_VAE7VIRMBmxvxrXzj7U6kDU9qRIUCQKeORIxhDElltMI_P0e1dHgBQ8bWI49ah79c78ZJsH5-K4mLZ2-cJWt3mWQ1TfVnkRRIwEELPK8zX0WkZ2qb3bJJnOWbs6ushI/s320/DHE.png", cat: "Cine" },
-       { name: "HOLA TV", url: "https://joy.nx-pc.edge-apps.net/hls/cl7lf-54530-2egee-p14da.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345815/asgjcf2jzh98oxnxkqx9.png", cat: "Variedad" },
-       { name: "CARAS TV", url: "https://joy.nx-pc.edge-apps.net/hls/na8aa-7l8ko-4gd7d-p3613.m3u8", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgtIazZ8-vJfSsbLwDLCdObeZ1M1-y78lktWOBEA9WBonr5xSMX00soYe2vwGg6TlPBc8Z53Ef43VNxNHZTW-0FwDxcwLCwomnIipVmka4qD0_Xb_VyWJw44jEox3DXcOwi7bbOc9bBvzJDi0bv0OOZYj9xEDbqZdvRXfas_q6V5KhCs_hTGOGoSsk2WXo/s200/CYaZv3N-removebg-preview.png", cat: "Variedad" },
-       { name: "AMC SERIES", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/amcseries_hls/playlist.m3u8", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhIujLcfxvn8tfR8le1_gAEYYzCOXuo7MA7f5S4XdJ0TN8q1BsWUVSB0QmfsL6e3M8FJ3i85K6bVV4p8jgJyK3onThFbMsVtEeST9CKnb2lNHKoY9EG_um6VjQwQiaYuKbh-q5rF1q9mNlX2HuwMJ_72PJNGZVq_z1RdtxvXUCvRIJc2WKpUSKGwG55jOI/s1000/AMC%20Series.png", cat: "Variedad" },
-       { name: "EL GOURMET", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/gourmet_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343608/ywvhapelbx9i9pv9y9bu.png", cat: "Cocina" },
-       { name: "DISCOVERY HOME&HEALTH", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/disc_hh_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344394/cq5nr0zp7kdh1mdi2mrv.png", cat: "Variedad" },
-       { name: "TRAVEL XP", url: "https://joy.nx-pc.edge-apps.net/hls/hp6dm-89cho-6n1l-5f64l.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684347549/lh2ojz3jqohgkhbdmpkf.png", cat: "Documentales" },
-       { name: "NATGEO", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/natgeohd_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344660/ljfeibwcia0jp57u8v1a.png", cat: "Documentales" },
-       { name: "LOVE NATURE", url: "https://joy.nx-pc.edge-apps.net/hls/f2ljo-jb10f-fjjfe-622fg.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345917/n2qqptz2k27lp759s2it.png", cat: "Documentales" },
-       { name: "DISCOVERY TLC", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/dsc_tlc_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1749408442/tgphkhbrgddkeznerscl.png", cat: "Documentales" },
-       { name: "GUSTO TV", url: "https://joy.nx-pc.edge-apps.net/hls/jp51l-235gf-a6d71-e522k.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1750688691/xi9rhjpxp1pqiokwfqqd.png", cat: "Cocina" },
-       { name: "SUN CHANNEL", url: "https://joy.nx-pc.edge-apps.net/hls/7oj3g-cdej2-kl131-b7hd8.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1750353395/zjn2noajhrjd7ggxv31l.webp", cat: "Variedad" },
-       { name: "ENCUENTRO", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/encuentro_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346279/zzju24oya4wvydk1rixe.png", cat: "Cultura" },
-       { name: "CANAL A", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/canala_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684348098/nvcumj4q8bkqiryclisr.png", cat: "Cultura" },
-       { name: "CANAL RURAL", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/rural_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344744/pqumpg7ubdiyzmozdwsr.png", cat: "Campo" },
-       { name: "CNN EN ESPAÑOL", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/cnne_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684343477/jpaigp1p0weik0s8red0.png", cat: "Noticias" },
-       { name: "EURONEWS", url: "https://joy.nx-pc.edge-apps.net/hls/eo5mp-m89lb-e57f0-kpkkd.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345964/f7zdzojarsngu4fqqlsk.png", cat: "Noticias" },
-       { name: "DW", url: "https://ushuaia-vision.cdn.rcs.net.ar/g48EaXkDY2tZP6qmpzKjFQ/dw_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345941/g93i18rqzqekt6g2an5x.png", cat: "Noticias" },
-       { name: "RAI ITALIA", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/rai_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344717/pcsili7bymriuh3ohuvu.png", cat: "Internacional" },
-       { name: "TVE", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/tve_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684345221/qa3wlkvpshquf7q4co8a.png", cat: "Internacional" },
-       { name: "CANAL 24H", url: "https://joy.nx-pc.edge-apps.net/hls/h7m22-llhbf-mkh78-f4eo6.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684348695/ygs1l09aiaxf4ygejvxl.png", cat: "Noticias" },
-       { name: "DNEWS", url: "https://joy.nx-pc.edge-apps.net/hls/cp9g2-5ok8b-g99na-o15il.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1737634193/xgs69thn3o5y3d9r9mzr.png", cat: "Noticias" },
-       { name: "RT EN ESPAÑOL", url: "https://joy.nx-pc.edge-apps.net/hls/1pf1o-l8fhp-a55hc-1j09k.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1746530729/fchli6dxupqmekgkhadb.png", cat: "Noticias" },
-       { name: "LA VITROLA TV", url: "https://stmvideo6.livecastv.com/vitrola4/vitrola4/playlist.m3u8", logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgYQcbi69eNEjfxRe88kGK04lsj0unkBWv0py6z4Bw898zzWV-fR9giKaWqBxIFIHl8ocemSD7F2kckjvQKIC4RNaJXI6VaVgUtghQdnYyVu8hQDKbWJRJAD7VoEtno9XoPAkI1Okte3x5eMAgQfSV8LbcyQlwdYVN7SyDdXjs_zv5S5ZzBAJSo4bX9MjE/s200/La%20Vitrola%20TV.png", cat: "Variedad" },
-       { name: "CM", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/cmmusica_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684344575/yd4t3x3rbewslfiypwdp.png", cat: "Música" },
-       { name: "HTV", url: "https://joy.nx-pc.edge-apps.net/hls/l4b0l-njg9j-4ic97-4c15b.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346215/v83epbwjwd9o2fspi3ud.png", cat: "Música" },
-       { name: "QUIERO MUSICA", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/quieromusica_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346240/iva94ooqr6f8kvptmgmr.png", cat: "Música" },
-       { name: "NHK WORLD JAPAN", url: "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/530224ae7fe14c4d840b06a0299d12f2255183a4d5ef16447a48ddc0b8f204d7/v3.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/38513607_ico.png?ts=1795838126", cat: "INTERNACIONALES" },
-      { name: "RADIO NACIONAL FOLKLORICA", url: "https://ice3.edge-apps.net/joy-radios/folklorica/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504959/radios/appJOY/Logo_NacionalFolklorica_ixubqd.png", cat: "Radio" },
-       { name: "RADIO POWER MAX", url: "https://joy.nx-pc.edge-apps.net/hls/mp8nj-mhh72-7apb0-81bp4.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346010/b6kr0ffmk2j8e1pkswsv.png", cat: "Radio" },
-       { name: "RADIO NACIONAL ROCK", url: "https://ice3.edge-apps.net/joy-radios/rocknacional/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716511459/radios/appJOY/Logo_NacionalRock_hnhjgz.png", cat: "Radio" },
-       { name: "RADIO VORTERIX", url: "https://prepublish.f.qaotic.net/a08/ngrp:vorterix_video1-20057_all/Playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1714824281/radios/vorterix_jpupkx.png", cat: "Radio" },
-       { name: "RADIO 2 ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/radio2/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716511233/radios/appJOY/Logo_Radio2_hz2fih.png", cat: "Radio" },
-       { name: "FM VIDA ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/fmvida/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504884/radios/appJOY/Logo_FmVida_oftcf9.png", cat: "Radio" },
-       { name: "NACIONAL AM870", url: "https://ice3.edge-apps.net/joy-radios/am870/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716511414/radios/appJOY/Logo_AM870_kyslsa.png", cat: "Radio" },
-       { name: "RADIO NACIONAL CLASICA", url: "https://ice3.edge-apps.net/joy-radios/clasica/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504906/radios/appJOY/Logo_NacionalClasica_urqkxf.png", cat: "Radio" },
-       { name: "FM PLUS ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/frecuencia_plus/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1714824501/radios/logo_fmplus_br21jy.png", cat: "Radio" }
-      { name: "YOUTUBE CANAL (POR ID)", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "https://www.appcreator24.com/srv/imgs/seccs/39330151_ico.png?ts=1798270268", cat: "YouTube" },
-       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "", cat: "Twitch" },
-       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "", cat: "Kick" },
-       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "", cat: "Dailymotion" },
-       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "", cat: "Vimeo" },
-       { name: "FACEBOOK VIDEO", type: "facebook", url: "https://www.facebook.com/facebook/videos/10153231379946729/", logo: "", cat: "Facebook" },
-       { name: "OK.RU VIDEO", type: "ok", okId: "1234567890", logo: "", cat: "OK.ru" }
+       { name: "VEO SANTA FE", url: "https://joy.nx-pc.edge-apps.net/hls/96blm-4g2p9-jim16-3b26n_720p/index.m3u8", cat: "HLS" },
+       { name: "CANAL 4 SANTA MARÍA", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0e1/index.m3u8?token=miguel2026", cat: "HLS" },
+       { name: "YOUTUBE LIVE (POR ID)", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", cat: "YouTube" },
+       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", cat: "Twitch" },
+       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", cat: "Kick" },
+       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", cat: "Dailymotion" },
+       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", cat: "Vimeo" }
    ];
 
-   const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo", "facebook", "ok"]);
-   const video = document.getElementById('mainVideo');
-   const embedFrame = document.getElementById('embedFrame');
-   let hls = null, dashPlayer = null, currentChannel = null, currentIndex = -1, currentFormat = "native", ytIsPaused = false, castSession = null, keepLocalPlaying = true, resumeTimer = null, uiTimer = null;
+   const video = document.getElementById("mainVideo");
+   const embedFrame = document.getElementById("embedFrame");
+   const loader = document.getElementById("loader");
+   const fallbackBox = document.getElementById("fallbackBox");
+   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native";
 
-   function safeIcons() {
-       try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (_) {}
-   }
-
-   function extractYouTubeChannelId(ch) {
-       if (ch.channelId) return ch.channelId.trim();
-       const m = (ch.url || "").match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)/i);
-       return m ? m[1] : "";
-   }
-   function extractTwitchChannel(ch) {
-       if (ch.twitchChannel) return ch.twitchChannel.trim().toLowerCase();
-       const m = (ch.url || "").match(/twitch\.tv\/([A-Za-z0-9_]+)/i);
-       return m ? m[1].toLowerCase() : "";
-   }
-   function extractKickChannel(ch) {
-       if (ch.kickChannel) return ch.kickChannel.trim().toLowerCase();
-       const m = (ch.url || "").match(/kick\.com\/([A-Za-z0-9_-]+)/i);
-       return m ? m[1].toLowerCase() : "";
-   }
-   function extractDailymotionId(ch) {
-       if (ch.dailymotionId) return ch.dailymotionId.trim();
-       const m = (ch.url || "").match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);
-       return m ? m[1] : "";
-   }
-   function extractVimeoId(ch) {
-       if (ch.vimeoId) return ch.vimeoId.trim();
-       const m = (ch.url || "").match(/vimeo\.com\/(?:video\/)?(\d+)/i);
-       return m ? m[1] : "";
-   }
-   function extractOkId(ch) {
-       if (ch.okId) return ch.okId.trim();
-       const m = (ch.url || "").match(/ok\.ru\/(?:video|videoembed)\/(\d+)/i);
-       return m ? m[1] : "";
-   }
-
-   function detectFormat(ch) {
-       if (ch.type && EMBED_TYPES.has(ch.type)) return ch.type;
-       const url = (ch.url || "").toLowerCase();
-       if (url.includes("youtube.com/channel/") || extractYouTubeChannelId(ch)) return "youtube";
-       if (url.includes("twitch.tv/")) return "twitch";
-       if (url.includes("kick.com/")) return "kick";
-       if (url.includes("dailymotion.com/")) return "dailymotion";
-       if (url.includes("vimeo.com/")) return "vimeo";
-       if (url.includes("facebook.com/")) return "facebook";
-       if (url.includes("ok.ru/")) return "ok";
-       const clean = url.split("?")[0].split("#")[0];
-       if (clean.endsWith(".m3u8") || url.includes(".m3u8")) return "m3u8";
-       if (clean.endsWith(".mpd") || url.includes(".mpd")) return "mpd";
-       if (clean.endsWith(".mp4")) return "mp4";
-       if (clean.endsWith(".mp3")) return "mp3";
-       if (clean.endsWith(".aac")) return "aac";
-       return "native";
-   }
-
-   function destroyPlayers() {
-       try { if (hls) { hls.destroy(); hls = null; } } catch (_) {}
-       try { if (dashPlayer) { dashPlayer.reset(); dashPlayer = null; } } catch (_) {}
-       video.removeAttribute("src");
-       video.load();
-       embedFrame.src = "about:blank";
-   }
-
-   function sendYouTubeCommand(func, args = []) {
-       if (currentFormat !== "youtube" || !embedFrame.contentWindow) return;
-       embedFrame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
-   }
-
-   function updateArgentinaClock() {
+   function updateClock() {
        const now = new Date();
-       const timeFmt = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-       const dateFmt = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-       document.getElementById('arClock').textContent = timeFmt.format(now);
-       document.getElementById('arDate').textContent = dateFmt.format(now).replaceAll('.', '').toUpperCase();
+       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+       }).format(now);
+       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires", weekday: "short", day: "2-digit", month: "short", year: "numeric"
+       }).format(now).replaceAll(".", "").toUpperCase();
    }
-   updateArgentinaClock();
-   setInterval(updateArgentinaClock, 1000);
+   updateClock(); setInterval(updateClock, 1000);
 
-   function showControlsTemp() {
-       const bars = document.querySelectorAll('.overlay-bar');
-       bars.forEach(b => b.style.opacity = "1");
-       clearTimeout(uiTimer);
-       uiTimer = setTimeout(() => { if (!video.paused) bars.forEach(b => b.style.opacity = "0"); }, 4000);
-   }
-
-   function showToast(msg, duration = 3000) {
-       const toast = document.getElementById('signalToast');
-       toast.textContent = msg;
-       toast.classList.remove('hidden');
-       clearTimeout(toast._t);
-       toast._t = setTimeout(() => toast.classList.add('hidden'), duration);
-   }
-
-   function setPlayIcon(isPlaying) {
-       document.getElementById('playBtnWrap').innerHTML = isPlaying
-           ? '<i data-lucide="pause" class="w-6 h-6 md:w-7 md:h-7 fill-white text-white"></i>'
-           : '<i data-lucide="play" class="w-6 h-6 md:w-7 md:h-7 fill-white text-white"></i>';
-       safeIcons();
-   }
-
-   video.addEventListener('play', () => setPlayIcon(true));
-   video.addEventListener('pause', () => {
-       setPlayIcon(false);
-       clearTimeout(resumeTimer);
-       if (keepLocalPlaying && (castSession || ('remote' in video && video.remote.state === 'connected'))) {
-           resumeTimer = setTimeout(() => { if (video.paused && keepLocalPlaying) video.play().catch(() => {}); }, 500);
-       }
-   });
-
-   function prevChannel() {
-       if (!channels.length) return;
-       const nextIdx = currentIndex > 0 ? currentIndex - 1 : channels.length - 1;
-       playSource(channels[nextIdx], nextIdx);
-       showControlsTemp();
-   }
-   function nextChannel() {
-       if (!channels.length) return;
-       const nextIdx = currentIndex >= 0 && currentIndex < channels.length - 1 ? currentIndex + 1 : 0;
-       playSource(channels[nextIdx], nextIdx);
-       showControlsTemp();
-   }
-   function seekBy(seconds) {
-       if (!currentChannel) return showToast("Primero seleccioná un canal.");
-       if (currentFormat === "youtube") { sendYouTubeCommand("seekTo", [seconds, false]); return showToast(seconds < 0 ? `Retrocedido ${Math.abs(seconds)}s` : `Avanzado ${seconds}s`, 1500); }
-       if (EMBED_TYPES.has(currentFormat)) return showToast("Este reproductor externo no permite saltar desde aquí.");
-       const seekable = video.seekable;
-       if (!seekable || seekable.length === 0) return showToast("Señal en vivo sin buffer para retroceder/avanzar.");
-       video.currentTime = Math.min(seekable.end(seekable.length - 1), Math.max(seekable.start(0), video.currentTime + seconds));
-       showToast(seconds < 0 ? `Retrocedido ${Math.abs(seconds)}s` : `Avanzado ${seconds}s`, 1500);
-       showControlsTemp();
-   }
-
-   window['__onGCastApiAvailable'] = function(isAvailable) {
-       try {
-           if (!isAvailable || !window.cast?.framework) return;
-           const context = cast.framework.CastContext.getInstance();
-           context.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
-       } catch (_) {}
-   };
-
-   function triggerCast() {
-       if (!currentChannel) return showToast("Primero seleccioná un canal para transmitir.");
-       document.getElementById('streamUrlCopy').value = currentChannel.url || "";
-       const modal = document.getElementById('tvModal');
-       modal.classList.remove('hidden'); modal.classList.add('flex');
-   }
-   function closeTvModal() {
-       const modal = document.getElementById('tvModal');
-       modal.classList.add('hidden'); modal.classList.remove('flex');
-   }
-   function copyStreamUrl() {
-       const input = document.getElementById('streamUrlCopy');
-       input.select();
-       navigator.clipboard?.writeText(input.value).then(() => showToast("Enlace copiado."));
-   }
-
-   function loadChannels(filter = "") {
-       const container = document.getElementById('channelList');
-       container.innerHTML = "";
-       channels.forEach((ch, realIndex) => {
-           if (filter && !ch.name.toLowerCase().includes(filter.toLowerCase()) && !ch.cat.toLowerCase().includes(filter.toLowerCase())) return;
-           const btn = document.createElement('div');
-           btn.tabIndex = 0;
-           btn.className = `flex items-center gap-4 p-3 rounded-xl cursor-pointer hover:bg-zinc-900 transition-all border border-transparent hover:border-zinc-800 group mb-1 ${realIndex === currentIndex ? 'active-channel' : ''}`;
-           const badge = ch.cat.slice(0, 3).toUpperCase();
-           btn.innerHTML = `
-               <div class="w-12 h-12 bg-zinc-800 text-blue-400 font-black text-xs rounded-lg flex items-center justify-center overflow-hidden p-1 shadow-md shrink-0">
-                   ${ch.logo ? `<img src="${ch.logo}" class="max-h-full object-contain bg-white rounded p-0.5" onerror="this.parentElement.textContent='${badge}'">` : badge}
-               </div>
-               <div class="flex-1 min-w-0">
-                   <p class="font-bold text-zinc-100 text-sm truncate">${ch.name}</p>
-                   <p class="text-[9px] text-zinc-500 uppercase tracking-widest">${ch.cat}</p>
-               </div>
-           `;
-           btn.onclick = () => playSource(ch, realIndex);
-           btn.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSource(ch, realIndex); } };
-           container.appendChild(btn);
+   function renderList(filter = "") {
+       const list = document.getElementById("channelList");
+       list.innerHTML = "";
+       const q = filter.trim().toLowerCase();
+       channels.forEach((ch, idx) => {
+           if (q && !ch.name.toLowerCase().includes(q) && !ch.cat.toLowerCase().includes(q)) return;
+           const row = document.createElement("div");
+           row.tabIndex = 0;
+           row.dataset.index = idx;
+           row.className = `p-3 rounded-xl cursor-pointer hover:bg-zinc-900 border border-transparent ${idx === currentIndex ? "active-channel" : ""}`;
+           row.innerHTML = `<p class="font-bold text-sm truncate">${ch.name}</p><p class="text-[10px] text-zinc-400 uppercase">${ch.cat}</p>`;
+           row.onclick = () => playChannel(idx);
+           row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playChannel(idx); } };
+           list.appendChild(row);
        });
    }
 
-   function buildEmbedUrl(ch, fmt) {
-       const parentHost = window.location.hostname || "localhost";
-       if (fmt === "youtube") {
-           const id = extractYouTubeChannelId(ch);
-           return (!id || id === "UC...") ? "" : `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(id)}&autoplay=1&enablejsapi=1&rel=0`;
-       }
-       if (fmt === "twitch") return `https://player.twitch.tv/?channel=${encodeURIComponent(extractTwitchChannel(ch))}&parent=${encodeURIComponent(parentHost)}&autoplay=true`;
-       if (fmt === "kick") return `https://player.kick.com/${encodeURIComponent(extractKickChannel(ch))}`;
-       if (fmt === "dailymotion") return `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(extractDailymotionId(ch))}`;
-       if (fmt === "vimeo") return `https://player.vimeo.com/video/${encodeURIComponent(extractVimeoId(ch))}?autoplay=1`;
-       if (fmt === "facebook") return ch.url ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(ch.url)}&show_text=false&autoplay=true` : "";
-       if (fmt === "ok") return `https://ok.ru/videoembed/${encodeURIComponent(extractOkId(ch))}?autoplay=1`;
+   function highlightActive() {
+       document.querySelectorAll("#channelList > div").forEach(el => {
+           el.classList.toggle("active-channel", Number(el.dataset.index) === currentIndex);
+       });
+   }
+
+   function cleanupMedia() {
+       if (hls) { hls.destroy(); hls = null; }
+       if (dashPlayer) { dashPlayer.reset(); dashPlayer = null; }
+       video.pause(); video.removeAttribute("src"); video.load();
+       embedFrame.src = "about:blank";
+       fallbackBox.classList.add("hidden");
+   }
+
+   function getExternalUrl(ch) {
+       if (ch.url) return ch.url;
+       if (ch.type === "youtube" && ch.channelId) return `https://www.youtube.com/channel/${ch.channelId}/live`;
+       if (ch.type === "twitch" && ch.twitchChannel) return `https://www.twitch.tv/${ch.twitchChannel}`;
+       if (ch.type === "kick" && ch.kickChannel) return `https://kick.com/${ch.kickChannel}`;
+       if (ch.type === "dailymotion" && ch.dailymotionId) return `https://www.dailymotion.com/video/${ch.dailymotionId}`;
+       if (ch.type === "vimeo" && ch.vimeoId) return `https://vimeo.com/${ch.vimeoId}`;
        return "";
    }
 
-   function playSource(ch, realIndex = -1) {
-       currentChannel = ch;
-       currentIndex = realIndex >= 0 ? realIndex : channels.findIndex(c => c.name === ch.name);
-       keepLocalPlaying = true; ytIsPaused = false;
-       loadChannels(document.getElementById('searchInput').value);
+   function playChannel(idx) {
+       const ch = channels[idx];
+       if (!ch) return;
+       currentIndex = idx;
+       highlightActive();
+       cleanupMedia();
 
-       document.getElementById('playerTitle').innerText = ch.name;
-       document.getElementById('currentCat').innerText = ch.cat;
-       const logo = document.getElementById('currentLogo');
-       if (ch.logo) { logo.src = ch.logo; logo.style.display = 'block'; } else { logo.style.display = 'none'; }
+       document.getElementById("playerTitle").textContent = ch.name;
+       document.getElementById("currentCat").textContent = ch.cat;
+       loader.classList.remove("hidden");
 
-       const fmt = detectFormat(ch);
-       currentFormat = fmt;
-       const audioOverlay = document.getElementById('audioOverlay');
-       if (fmt === "mp3" || fmt === "aac") {
-           document.getElementById('audioFormatLabel').textContent = `AUDIO ${fmt.toUpperCase()}`;
-           audioOverlay.classList.remove('hidden'); audioOverlay.classList.add('flex');
-       } else {
-           audioOverlay.classList.add('hidden'); audioOverlay.classList.remove('flex');
-       }
+       const extUrl = getExternalUrl(ch);
+       const host = window.location.hostname || "localhost";
+       const isEmbed = ["youtube", "twitch", "kick", "dailymotion", "vimeo"].includes(ch.type);
 
-       document.getElementById('loader').classList.remove('hidden');
-       destroyPlayers();
+       if (isEmbed) {
+           currentType = ch.type;
+           video.classList.add("hidden");
+           embedFrame.classList.remove("hidden");
 
-       if (EMBED_TYPES.has(fmt)) {
-           const embedUrl = buildEmbedUrl(ch, fmt);
-           if (!embedUrl) { document.getElementById('loader').classList.add('hidden'); return showToast(`Completá el ID/canal de ${fmt.toUpperCase()}.`); }
-           video.classList.add('hidden'); embedFrame.classList.remove('hidden'); embedFrame.src = embedUrl;
-           setPlayIcon(true);
-           setTimeout(() => document.getElementById('loader').classList.add('hidden'), 900);
+           if (ch.type === "youtube") embedFrame.src = `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(ch.channelId)}&autoplay=1&enablejsapi=1`;
+           else if (ch.type === "twitch") embedFrame.src = `https://player.twitch.tv/?channel=${encodeURIComponent(ch.twitchChannel)}&parent=${encodeURIComponent(host)}&autoplay=true`;
+           else if (ch.type === "kick") embedFrame.src = `https://player.kick.com/${encodeURIComponent(ch.kickChannel)}`;
+           else if (ch.type === "dailymotion") embedFrame.src = `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(ch.dailymotionId)}`;
+           else if (ch.type === "vimeo") embedFrame.src = `https://player.vimeo.com/video/${encodeURIComponent(ch.vimeoId)}?autoplay=1`;
+
+           setTimeout(() => loader.classList.add("hidden"), 900);
+           if (extUrl) {
+               document.getElementById("fallbackText").textContent = `Si ${ch.cat} bloquea el reproductor interno:`;
+               const link = document.getElementById("fallbackLink");
+               link.href = extUrl;
+               fallbackBox.classList.remove("hidden");
+           }
            return;
        }
 
-       embedFrame.classList.add('hidden'); video.classList.remove('hidden');
-       if (fmt === "m3u8" && window.Hls && Hls.isSupported()) {
+       currentType = "native";
+       embedFrame.classList.add("hidden");
+       video.classList.remove("hidden");
+
+       const clean = (ch.url || "").split("?")[0].toLowerCase();
+       if (clean.endsWith(".m3u8") && window.Hls && Hls.isSupported()) {
            hls = new Hls({ enableWorker: true, lowLatencyMode: true });
            hls.loadSource(ch.url); hls.attachMedia(video);
-           hls.on(Hls.Events.MANIFEST_PARSED, () => { document.getElementById('loader').classList.add('hidden'); video.play().catch(() => {}); });
-           hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { document.getElementById('loader').classList.add('hidden'); showToast("Señal HLS no disponible."); } });
-       } else if (fmt === "mpd" && window.dashjs) {
+           hls.on(Hls.Events.MANIFEST_PARSED, () => { loader.classList.add("hidden"); video.play().catch(() => {}); });
+           hls.on(Hls.Events.ERROR, (_, d) => {
+               if (d.fatal) {
+                   loader.classList.add("hidden");
+                   document.getElementById("fallbackText").textContent = "Señal HLS falló (CORS/token/red).";
+                   document.getElementById("fallbackLink").href = ch.url;
+                   fallbackBox.classList.remove("hidden");
+               }
+           });
+       } else if (clean.endsWith(".mpd") && window.dashjs) {
            dashPlayer = dashjs.MediaPlayer().create();
            dashPlayer.initialize(video, ch.url, true);
-           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => { document.getElementById('loader').classList.add('hidden'); video.play().catch(() => {}); });
+           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => loader.classList.add("hidden"));
        } else {
-           video.src = ch.url; video.load();
-           video.addEventListener('canplay', () => { document.getElementById('loader').classList.add('hidden'); video.play().catch(() => {}); }, { once: true });
+           video.src = ch.url;
+           video.addEventListener("canplay", () => { loader.classList.add("hidden"); video.play().catch(() => {}); }, { once: true });
+           video.addEventListener("error", () => loader.classList.add("hidden"), { once: true });
        }
    }
 
-   function handleFullscreen() {
-       const p = document.getElementById('player-section');
-       const isFs = document.fullscreenElement || document.webkitFullscreenElement;
-       if (!isFs) (p.requestFullscreen || p.webkitRequestFullscreen)?.call(p)?.catch(() => {});
-       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch(() => {});
-   }
+   function prevChannel() { playChannel(currentIndex > 0 ? currentIndex - 1 : channels.length - 1); }
+   function nextChannel() { playChannel(currentIndex >= 0 && currentIndex < channels.length - 1 ? currentIndex + 1 : 0); }
    function togglePlay() {
-       if (!currentChannel && channels.length) return playSource(channels[0], 0);
-       if (currentFormat === "youtube") {
-           ytIsPaused = !ytIsPaused;
-           sendYouTubeCommand(ytIsPaused ? "pauseVideo" : "playVideo");
-           setPlayIcon(!ytIsPaused);
+       if (currentIndex === -1) return playChannel(0);
+       if (currentType === "youtube") {
+           embedFrame.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
            return;
        }
-       if (EMBED_TYPES.has(currentFormat)) return showToast("Usá el control del reproductor externo.");
-       if (video.paused) { keepLocalPlaying = true; video.play().catch(() => {}); }
-       else { keepLocalPlaying = false; clearTimeout(resumeTimer); video.pause(); }
+       if (video.paused) video.play().catch(() => {}); else video.pause();
    }
-   function setVolume(v) {
-       const vol = Number(v); video.volume = vol;
-       if (currentFormat === "youtube") sendYouTubeCommand("setVolume", [Math.round(vol * 100)]);
+   function seekBy(sec) {
+       if (currentType !== "native") return;
+       const sk = video.seekable;
+       if (!sk || !sk.length) return;
+       video.currentTime = Math.min(sk.end(sk.length - 1), Math.max(sk.start(0), video.currentTime + sec));
+   }
+   function handleFullscreen() {
+       const el = document.getElementById("player-section");
+       if (!document.fullscreenElement) el.requestFullscreen?.().catch(() => {});
+       else document.exitFullscreen?.().catch(() => {});
    }
 
-   document.addEventListener('keydown', (e) => {
-       if (document.activeElement === document.getElementById('searchInput')) return;
-       if (e.key === 'ArrowUp' || e.key === 'ChannelUp') { e.preventDefault(); prevChannel(); }
-       else if (e.key === 'ArrowDown' || e.key === 'ChannelDown') { e.preventDefault(); nextChannel(); }
-       else if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-10); }
-       else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(10); }
-       else if (e.key === ' ' || e.key === 'MediaPlayPause') { e.preventDefault(); togglePlay(); }
-       else if (e.key === 'Escape' || e.key === 'Back') closeTvModal();
+   document.addEventListener("keydown", (e) => {
+       if (document.activeElement === document.getElementById("searchInput")) return;
+       if (e.key === "ArrowUp" || e.key === "ChannelUp") { e.preventDefault(); prevChannel(); }
+       else if (e.key === "ArrowDown" || e.key === "ChannelDown") { e.preventDefault(); nextChannel(); }
+       else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
+       else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(10); }
+       else if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); togglePlay(); }
    });
 
-   document.getElementById('searchInput').oninput = (e) => loadChannels(e.target.value);
-   document.getElementById('player-section').addEventListener('mousemove', showControlsTemp);
-
-   loadChannels();
-   safeIcons();
+   document.getElementById("searchInput").oninput = (e) => renderList(e.target.value);
+   renderList();
+   try { lucide.createIcons(); } catch (_) {}
 </script>
 </body>
 </html>

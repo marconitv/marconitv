@@ -59,26 +59,21 @@
        .custom-scroll::-webkit-scrollbar { width: 6px; }
        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(96, 165, 250, 0.7); border-radius: 999px; }
        .glass-bar {
-           background: rgba(9, 14, 28, 0.76);
+           background: rgba(9, 14, 28, 0.80);
            backdrop-filter: blur(18px) saturate(145%);
            -webkit-backdrop-filter: blur(18px) saturate(145%);
            border: 1px solid rgba(255, 255, 255, 0.14);
        }
-       .overlay-bar {
-           transition: opacity 0.35s ease, transform 0.35s ease;
+       .osd-anim {
+           transition: opacity 0.28s ease, transform 0.28s ease;
        }
-       .overlay-bar.osd-hidden {
+       .osd-hidden {
            opacity: 0;
-           transform: translateY(-8px);
+           transform: translateY(-6px);
            pointer-events: none !important;
-       }
-       .transport-bar {
-           transition: opacity 0.35s ease, transform 0.35s ease;
        }
        .transport-bar.osd-hidden {
-           opacity: 0;
-           transform: translateY(8px);
-           pointer-events: none !important;
+           transform: translateY(6px);
        }
        .casting-active {
            background: #2563eb !important;
@@ -118,7 +113,7 @@
    <!-- REPRODUCTOR -->
    <main id="player-section" class="flex flex-col overflow-hidden select-none">
        <!-- ENCABEZADO FLOTANTE CON AUTO-OCULTAMIENTO -->
-       <div id="topOverlayBar" class="overlay-bar absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
+       <div id="topOverlayBar" class="osd-anim absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
            <div class="glass-bar rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 pointer-events-auto shadow-2xl">
                <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0 transition">
                    <i data-lucide="menu" class="w-4 h-4"></i>
@@ -167,7 +162,7 @@
        <!-- CONTROLES FLOTANTES ADELANTE DEL REPRODUCTOR -->
        <div class="absolute bottom-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none">
            <div class="glass-bar rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap pointer-events-auto shadow-2xl">
-               <div id="nativeTransportControls" class="transport-bar flex items-center gap-1.5 md:gap-2 flex-wrap">
+               <div id="nativeTransportControls" class="transport-bar osd-anim flex items-center gap-1.5 md:gap-2 flex-wrap">
                    <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
                        <i data-lucide="skip-back" class="w-4 h-4"></i>
                        <span class="hidden xl:inline">Anterior</span>
@@ -197,8 +192,8 @@
                <div class="flex items-center gap-2 ml-auto">
                    <button id="osdToggleBtn" type="button" onclick="toggleOsdByButton()" title="Mostrar u ocultar encabezado y controles"
                            class="bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2.5 rounded-xl text-xs font-bold uppercase flex items-center gap-1.5 transition">
-                       <i id="osdToggleIcon" data-lucide="eye" class="w-4 h-4"></i>
-                       <span id="osdToggleLabel" class="hidden md:inline">CONTROLES</span>
+                       <i id="osdToggleIcon" data-lucide="eye-off" class="w-4 h-4"></i>
+                       <span id="osdToggleLabel" class="hidden md:inline">OCULTAR</span>
                    </button>
                    <button id="castBtn" type="button" onclick="triggerCast()" title="Transmitir a Smart TV sin pausar aquí"
                            class="bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase flex items-center gap-1.5 transition">
@@ -209,212 +204,3 @@
                    </button>
                    <button type="button" onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 transition">
                        <i data-lucide="maximize" class="w-4 h-4"></i>
-                       <span class="hidden md:inline">PANTALLA COMPLETA</span>
-                   </button>
-               </div>
-           </div>
-       </div>
-   </main>
-</div>
-
-<!-- MODAL PIN -->
-<div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4">
-   <form id="pinForm" class="glass-bar rounded-2xl max-w-sm w-full p-5 space-y-4">
-       <div>
-           <p class="text-[11px] font-bold uppercase text-amber-400">Canal protegido</p>
-           <h3 id="pinChannelName" class="text-lg font-black uppercase truncate">Canal</h3>
-       </div>
-       <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Contraseña..."
-              class="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm">
-       <p id="pinError" class="hidden text-xs text-rose-400 font-semibold">Contraseña incorrecta.</p>
-       <div class="flex gap-2">
-           <button type="button" onclick="closePinModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cancelar</button>
-           <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded-xl text-xs font-black">Desbloquear</button>
-       </div>
-   </form>
-</div>
-
-<!-- MODAL TV -->
-<div id="tvModal" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4">
-   <div class="glass-bar rounded-2xl max-w-md w-full p-5 space-y-4">
-       <div class="flex items-center justify-between">
-           <h3 class="font-black text-sm uppercase">Smart TV (LG / Samsung)</h3>
-           <button type="button" onclick="closeTvModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-       </div>
-       <p class="text-xs text-zinc-300">La emisión local sigue activa. Usá <strong>Smart View</strong> (Samsung), <strong>Screen Share</strong> (LG) o copiá el enlace directo:</p>
-       <div class="flex gap-2">
-           <input id="streamUrlCopy" type="text" readonly class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono">
-           <button type="button" onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-xl text-xs font-bold shrink-0">Copiar</button>
-       </div>
-       <button type="button" onclick="closeTvModal()" class="w-full bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cerrar</button>
-   </div>
-</div>
-
-<script>
-   const channels = [
-       { name: "NET TV", url: "https://unlimited1-buenosaires.dps.live/nettv/nettv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/8021288_ico.png?ts=1798273158", cat: "HLS" },
-       { name: "ALPHA TV", url: "https://redirector.rudo.video/hls-video/c54ac2799874375c81c1672abb700870537c5223/bravo/bravo.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33869956_ico.png?ts=1798273196", cat: "HLS" },
-       { name: "TN", url: "https://live-01-01-tn.vodgc.net/TN_DAI_Beta/index.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33373914_ico.png?ts=1798273294", cat: "HLS" },
-       { name: "C5N", type: "youtube", channelId: "UCFgk2Q2mVO1BklRQhSv6p0w", logo: "https://www.appcreator24.com/srv/imgs/seccs/34145518_ico.png?ts=1798273474", cat: "YouTube" },
-       { name: "CANAL 4 SANTA MARÍA", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0e1/index.m3u8?token=miguel2026", logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfAWtwo7AZuwm4NenJo74BhVyeZQ9r41k2jkkK4KbC0A&s=10", cat: "HLS", pin: "1234" },
-       { name: "QUIERO MUSICA", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "https://www.appcreator24.com/srv/imgs/seccs/36969692_ico.png?ts=1798275619", cat: "YouTube" },
-       { name: "FM VIDA", type: "youtube", channelId: "UCAFrs1tFvZB0WclEiU03DnA", logo: "https://www.appcreator24.com/srv/imgs/seccs/34954140_ico.png?ts=1798275513", cat: "YouTube" },
-       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "", cat: "Twitch" },
-       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "", cat: "Kick" },
-       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "", cat: "Dailymotion" },
-       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "", cat: "Vimeo" }
-   ];
-
-   const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo"]);
-   const video = document.getElementById("mainVideo");
-   const embedFrame = document.getElementById("embedFrame");
-   const topOverlayBar = document.getElementById("topOverlayBar");
-   const nativeTransportControls = document.getElementById("nativeTransportControls");
-   const osdToggleIcon = document.getElementById("osdToggleIcon");
-   const osdToggleLabel = document.getElementById("osdToggleLabel");
-   const statusOverlay = document.getElementById("statusOverlay");
-   const statusSpinner = document.getElementById("statusSpinner");
-   const statusText = document.getElementById("statusText");
-   const statusActions = document.getElementById("statusActions");
-   const statusExternalLink = document.getElementById("statusExternalLink");
-   const headerLogoWrap = document.getElementById("headerLogoWrap");
-   const currentLogo = document.getElementById("currentLogo");
-   const pinModal = document.getElementById("pinModal");
-   const pinForm = document.getElementById("pinForm");
-   const pinInput = document.getElementById("pinInput");
-   const pinError = document.getElementById("pinError");
-   const tvModal = document.getElementById("tvModal");
-
-   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native";
-   let pendingChannel = null, castSession = null, keepLocalPlaying = true, resumeGuardTimer = null, osdHideTimer = null;
-   let osdVisible = true;
-   const unlockedKeys = new Set();
-
-   const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
-   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
-   const safeIcons = () => { try { lucide.createIcons(); } catch (_) {} };
-   const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-
-   function syncTransportControls(type) {
-       const isExternal = EMBED_TYPES.has(type);
-       nativeTransportControls.classList.toggle("hidden", isExternal);
-   }
-
-   function updateOsdToggleUi() {
-       osdToggleIcon.setAttribute("data-lucide", osdVisible ? "eye-off" : "eye");
-       osdToggleLabel.textContent = osdVisible ? "OCULTAR" : "CONTROLES";
-       safeIcons();
-   }
-
-   function setOsdVisible(visible, autoHideDelayMs = 4500) {
-       osdVisible = visible;
-       topOverlayBar.classList.toggle("osd-hidden", !visible);
-       nativeTransportControls.classList.toggle("osd-hidden", !visible);
-       updateOsdToggleUi();
-       clearTimeout(osdHideTimer);
-       if (visible && currentIndex >= 0 && autoHideDelayMs > 0) {
-           osdHideTimer = setTimeout(() => {
-               setOsdVisible(false, 0);
-           }, autoHideDelayMs);
-       }
-   }
-
-   function toggleOsdByButton() {
-       if (osdVisible) setOsdVisible(false, 0);
-       else setOsdVisible(true, 4500);
-   }
-
-   function showTopOverlayTemporarily(delayMs = 4500) {
-       setOsdVisible(true, delayMs);
-   }
-
-   function toggleSidebar() {
-       document.getElementById("appGrid").classList.toggle("hide-sidebar");
-       showTopOverlayTemporarily();
-   }
-   function showLoading(msg) {
-       statusSpinner.classList.remove("hidden");
-       statusActions.classList.add("hidden");
-       statusText.textContent = msg;
-       statusOverlay.classList.remove("hidden");
-   }
-   function showError(msg, extUrl = "") {
-       statusSpinner.classList.add("hidden");
-       statusText.textContent = msg;
-       statusExternalLink.href = extUrl || "#";
-       statusExternalLink.classList.toggle("hidden", !extUrl);
-       statusActions.classList.remove("hidden");
-       statusOverlay.classList.remove("hidden");
-   }
-   function hideStatus() { statusOverlay.classList.add("hidden"); }
-
-   function setPlayUi(playing) {
-       document.getElementById("playBtnWrap").innerHTML = playing
-           ? '<i data-lucide="pause" class="w-4 h-4 fill-white"></i>'
-           : '<i data-lucide="play" class="w-4 h-4 fill-white"></i>';
-       document.getElementById("playLabel").textContent = playing ? "PAUSA" : "PLAY";
-       safeIcons();
-   }
-
-   video.addEventListener("play", () => setPlayUi(true));
-   video.addEventListener("pause", () => {
-       setPlayUi(false);
-       clearTimeout(resumeGuardTimer);
-       if (keepLocalPlaying && (castSession || ("remote" in video && video.remote.state === "connected"))) {
-           resumeGuardTimer = setTimeout(() => {
-               if (video.paused && keepLocalPlaying) video.play().catch(() => {});
-           }, 450);
-       }
-   });
-
-   function updateClock() {
-       const now = new Date();
-       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
-           timeZone: "America/Argentina/Buenos_Aires",
-           hour: "2-digit",
-           minute: "2-digit",
-           second: "2-digit",
-           hour12: false
-       }).format(now);
-       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
-           timeZone: "America/Argentina/Buenos_Aires",
-           weekday: "long",
-           day: "2-digit",
-           month: "long",
-           year: "numeric"
-       }).format(now).toUpperCase();
-   }
-   updateClock(); setInterval(updateClock, 1000);
-
-   function openPinModal(ch) {
-       pendingChannel = ch;
-       document.getElementById("pinChannelName").textContent = ch.name;
-       pinInput.value = ""; pinError.classList.add("hidden");
-       pinModal.classList.remove("hidden"); pinModal.classList.add("flex");
-       setTimeout(() => pinInput.focus(), 50);
-   }
-   function closePinModal() {
-       pendingChannel = null;
-       pinModal.classList.add("hidden"); pinModal.classList.remove("flex");
-   }
-   pinForm.addEventListener("submit", (e) => {
-       e.preventDefault();
-       if (!pendingChannel) return closePinModal();
-       if (pinInput.value === String(pendingChannel.pin)) {
-           unlockedKeys.add(channelKey(pendingChannel));
-           const idx = channels.indexOf(pendingChannel);
-           closePinModal();
-           renderList(document.getElementById("searchInput").value);
-           playChannel(idx >= 0 ? idx : 0);
-       } else {
-           pinError.classList.remove("hidden");
-           pinInput.select();
-       }
-   });
-
-   function renderList(filter = "") {
-       const list = document.getElementById("channelList");
-       list.innerHTML = "";
-       const q = filter.trim().toLowerCase();
-       channels.forEach((ch, idx) => {
-           if (q && !ch.name.toLowerCase().includes(q) && !ch.cat.toLowerCase().includes

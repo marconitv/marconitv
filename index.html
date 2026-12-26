@@ -12,17 +12,19 @@
    <style>
        @import url('https://fonts.googleapis.com/css2?family=Onest:wght@300;400;600;700;900&display=swap');
        :root {
-           --surface-2026: rgba(12, 16, 28, 0.72);
+           --surface-2026: rgba(12, 16, 28, 0.78);
            --border-2026: rgba(255, 255, 255, 0.14);
-           --accent-2026: #3b82f6;
        }
        body { font-family: 'Onest', sans-serif; background: #05070d; color: #fff; margin: 0; overflow: hidden; height: 100dvh; }
        .grid-container { display: grid; grid-template-areas: "nav main"; grid-template-columns: 350px 1fr; height: 100dvh; }
+       .grid-container.sidebar-collapsed { grid-template-columns: 0px 1fr; }
+       .grid-container.sidebar-collapsed #sidebar { width: 0; min-width: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
        @media (max-width: 1024px) {
-           .grid-container { grid-template-areas: "main" "nav"; grid-template-columns: 1fr; grid-template-rows: 40dvh 60dvh; }
+           .grid-container { grid-template-areas: "main" "nav"; grid-template-columns: 1fr; grid-template-rows: 42dvh 58dvh; }
+           .grid-container.sidebar-collapsed { grid-template-rows: 100dvh 0px; }
        }
        #player-section:fullscreen, #player-section:-webkit-full-screen { width: 100vw; height: 100vh; background: #000; }
-       #sidebar { grid-area: nav; min-height: 0; }
+       #sidebar { grid-area: nav; min-height: 0; transition: width 0.2s ease, opacity 0.2s ease; }
        #player-section { grid-area: main; min-height: 0; }
        .custom-scroll::-webkit-scrollbar { width: 6px; }
        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.65); border-radius: 999px; }
@@ -36,10 +38,10 @@
    </style>
 </head>
 <body>
-<div class="grid-container">
+<div id="appGrid" class="grid-container">
    <aside id="sidebar" class="bg-[#090c14] border-r border-white/10 flex flex-col overflow-hidden">
        <div class="p-5 space-y-4 shrink-0">
-           <div class="flex items-center justify-between">
+           <div class="flex items-center justify-between gap-2">
                <div class="flex items-center gap-3">
                    <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-lg shadow-blue-600/25">
                        <i data-lucide="tv-2" class="w-5 h-5 text-white"></i>
@@ -49,6 +51,9 @@
                        <span class="text-[10px] font-bold tracking-[0.22em] text-zinc-400 uppercase">Edition 2026</span>
                    </div>
                </div>
+               <button type="button" onclick="toggleSidebar()" title="Ocultar lista" class="bg-white/5 hover:bg-white/15 p-2 rounded-xl border border-white/10">
+                   <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+               </button>
            </div>
            <input id="searchInput" type="text" placeholder="Buscar canal o plataforma..."
                   class="w-full bg-white/[0.04] border border-white/10 rounded-2xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -57,10 +62,12 @@
    </aside>
 
    <main id="player-section" class="relative group bg-black flex flex-col overflow-hidden">
-       <!-- Header flotante sobre el reproductor -->
        <div class="overlay-bar overlay-top absolute top-0 left-0 w-full z-20 p-4 md:p-7 transition-opacity duration-300 pointer-events-none">
            <div class="flex items-start justify-between gap-4">
-               <div class="flex items-center gap-3 md:gap-5 min-w-0 glass-2026 px-3.5 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-2xl">
+               <div class="flex items-center gap-3 md:gap-5 min-w-0 glass-2026 px-3.5 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-2xl pointer-events-auto">
+                   <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0">
+                       <i data-lucide="menu" class="w-4 h-4"></i>
+                   </button>
                    <div id="headerLogoWrap" class="w-11 h-11 md:w-16 md:h-16 bg-white rounded-xl p-1.5 flex items-center justify-center shrink-0 shadow-md hidden">
                        <img id="currentLogo" src="" alt="" class="max-w-full max-h-full object-contain">
                    </div>
@@ -86,21 +93,19 @@
            </div>
        </div>
 
-       <!-- Lienzo del reproductor -->
        <div class="flex-1 relative flex items-center justify-center bg-[#04060b]">
-           <video id="mainVideo" class="w-full h-full" playsinline crossorigin="anonymous" x-webkit-airplay="allow"></video>
+           <video id="mainVideo" class="w-full h-full" playsinline x-webkit-airplay="allow"></video>
            <iframe id="embedFrame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-           <div id="loader" class="hidden absolute inset-0 flex items-center justify-center bg-black/55 z-10">
+           <div id="loader" class="hidden absolute inset-0 flex items-center justify-center bg-black/55 z-10 pointer-events-none">
                <div class="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
            </div>
-           <div id="toast" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 glass-2026 text-white px-4 py-2 rounded-full text-xs font-semibold z-20 shadow-2xl whitespace-nowrap"></div>
-           <div id="fallbackBox" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 glass-2026 px-4 py-3 rounded-2xl text-xs flex items-center gap-3 z-20">
+           <div id="toast" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 glass-2026 text-white px-4 py-2 rounded-full text-xs font-semibold z-30 shadow-2xl whitespace-nowrap"></div>
+           <div id="fallbackBox" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 glass-2026 px-4 py-3 rounded-2xl text-xs flex items-center gap-3 z-30">
                <span id="fallbackText">Señal con restricción de reproductor.</span>
                <a id="fallbackLink" href="#" target="_blank" rel="noopener" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-xl font-bold">Abrir externo</a>
            </div>
        </div>
 
-       <!-- Controles flotantes sobre el reproductor -->
        <div class="overlay-bar overlay-bottom absolute bottom-0 left-0 w-full z-20 p-4 md:p-7 transition-opacity duration-300">
            <div class="glass-2026 rounded-2xl px-3 py-2.5 md:px-5 md:py-3 flex items-center justify-between gap-3 flex-wrap shadow-2xl">
                <div class="flex items-center gap-1.5 md:gap-2.5">
@@ -143,7 +148,6 @@
    </main>
 </div>
 
-<!-- Modal PIN -->
 <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
    <form id="pinForm" class="glass-2026 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
        <div class="space-y-1">
@@ -160,7 +164,6 @@
    </form>
 </div>
 
-<!-- Modal Smart TV / Cast -->
 <div id="tvModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
    <div class="glass-2026 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
        <div class="flex items-center justify-between">
@@ -178,7 +181,7 @@
 
 <script>
    const channels = [
-       { name: "NET TV", url: "https://unlimited1-buenosaires.dps.live/nettv/nettv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/8021288_ico.png?ts=1798273158", cat: "HLS" },
+      { name: "NET TV", url: "https://unlimited1-buenosaires.dps.live/nettv/nettv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/8021288_ico.png?ts=1798273158", cat: "HLS" },
       { name: "ALPHA TV", url: "https://redirector.rudo.video/hls-video/c54ac2799874375c81c1672abb700870537c5223/bravo/bravo.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33869956_ico.png?ts=1798273196", cat: "HLS" },
       { name: "TN", url: "https://live-01-01-tn.vodgc.net/TN_DAI_Beta/index.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33373914_ico.png?ts=1798273294", cat: "HLS" },
       { name: "C5N", type: "youtube", channelId: ""UCFgk2Q2mVO1BklRQhSv6p0w, logo: "https://www.appcreator24.com/srv/imgs/seccs/34145518_ico.png?ts=1798273474", cat: "YouTube" },
@@ -203,9 +206,10 @@
    const pinError = document.getElementById("pinError");
    const tvModal = document.getElementById("tvModal");
 
-   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native", pendingPinIndex = -1, castSession = null, uiTimer = null;
-   const unlockedChannels = new Set();
+   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native", pendingChannel = null, castSession = null, uiTimer = null, loaderTimer = null;
+   const unlockedKeys = new Set();
 
+   const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
    const escapeAttr = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
    const normalizeLogo = (u) => {
        if (!u) return "";
@@ -214,6 +218,9 @@
    };
    const safeIcons = () => { try { lucide.createIcons(); } catch (_) {} };
 
+   function toggleSidebar() {
+       document.getElementById("appGrid").classList.toggle("sidebar-collapsed");
+   }
    function showToast(msg, ms = 2500) {
        const el = document.getElementById("toast");
        el.textContent = msg; el.classList.remove("hidden");
@@ -222,7 +229,11 @@
    function showControlsTemp() {
        document.querySelectorAll(".overlay-bar").forEach(b => b.style.opacity = "1");
        clearTimeout(uiTimer);
-       uiTimer = setTimeout(() => { if (!video.paused) document.querySelectorAll(".overlay-bar").forEach(b => b.style.opacity = "0"); }, 4000);
+       uiTimer = setTimeout(() => {
+           if (currentType === "native" && !video.paused) {
+               document.querySelectorAll(".overlay-bar").forEach(b => b.style.opacity = "0");
+           }
+       }, 4500);
    }
    function setPlayIcon(playing) {
        document.getElementById("playBtnWrap").innerHTML = playing
@@ -231,7 +242,7 @@
        safeIcons();
    }
    video.addEventListener("play", () => setPlayIcon(true));
-   video.addEventListener("pause", () => setPlayIcon(false));
+   video.addEventListener("pause", () => { setPlayIcon(false); showControlsTemp(); });
 
    function updateClock() {
        const now = new Date();
@@ -240,24 +251,25 @@
    }
    updateClock(); setInterval(updateClock, 1000);
 
-   const isLocked = (idx) => Boolean(channels[idx]?.pin) && !unlockedChannels.has(idx);
-   function openPinModal(idx) {
-       pendingPinIndex = idx;
-       document.getElementById("pinChannelName").textContent = channels[idx].name;
+   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
+   function openPinModal(ch) {
+       pendingChannel = ch;
+       document.getElementById("pinChannelName").textContent = ch.name;
        pinInput.value = ""; pinError.classList.add("hidden");
        pinModal.classList.remove("hidden"); pinModal.classList.add("flex");
        setTimeout(() => pinInput.focus(), 50);
    }
-   function closePinModal() { pendingPinIndex = -1; pinModal.classList.add("hidden"); pinModal.classList.remove("flex"); }
+   function closePinModal() { pendingChannel = null; pinModal.classList.add("hidden"); pinModal.classList.remove("flex"); }
    pinForm.addEventListener("submit", (e) => {
        e.preventDefault();
-       const ch = channels[pendingPinIndex];
+       const ch = pendingChannel;
        if (!ch) return closePinModal();
        if (pinInput.value === String(ch.pin)) {
-           unlockedChannels.add(pendingPinIndex);
-           const idx = pendingPinIndex; closePinModal();
+           unlockedKeys.add(channelKey(ch));
+           closePinModal();
            renderList(document.getElementById("searchInput").value);
-           playChannel(idx);
+           const idx = channels.indexOf(ch);
+           playChannel(idx >= 0 ? idx : 0);
        } else { pinError.classList.remove("hidden"); pinInput.select(); }
    });
 
@@ -288,7 +300,7 @@
            meta.className = "min-w-0 flex-1";
            meta.innerHTML = `<p class="font-bold text-sm truncate">${escapeAttr(ch.name)}</p><p class="text-[10px] text-zinc-400 uppercase">${escapeAttr(ch.cat)}</p>`;
            row.appendChild(thumb); row.appendChild(meta);
-           if (isLocked(idx)) row.innerHTML += `<span class="text-amber-400 shrink-0"><i data-lucide="lock" class="w-4 h-4"></i></span>`;
+           if (isLocked(ch)) row.innerHTML += `<span class="text-amber-400 shrink-0"><i data-lucide="lock" class="w-4 h-4"></i></span>`;
            row.onclick = () => playChannel(idx);
            row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playChannel(idx); } };
            list.appendChild(row);
@@ -307,6 +319,7 @@
        currentLogo.src = u; currentLogo.alt = ch.name;
    }
    function cleanupMedia() {
+       clearTimeout(loaderTimer);
        if (hls) { hls.destroy(); hls = null; }
        if (dashPlayer) { dashPlayer.reset(); dashPlayer = null; }
        video.pause(); video.removeAttribute("src"); video.load();
@@ -325,12 +338,13 @@
    function playChannel(idx) {
        const ch = channels[idx];
        if (!ch) return;
-       if (isLocked(idx)) return openPinModal(idx);
+       if (isLocked(ch)) return openPinModal(ch);
        currentIndex = idx; highlightActive(); cleanupMedia();
 
        document.getElementById("playerTitle").textContent = ch.name;
        document.getElementById("currentCat").textContent = ch.cat;
        updateHeaderLogo(ch); loader.classList.remove("hidden"); showControlsTemp();
+       loaderTimer = setTimeout(() => loader.classList.add("hidden"), 9000);
 
        const extUrl = getExternalUrl(ch);
        const host = location.hostname || "localhost";
@@ -343,7 +357,7 @@
            else if (ch.type === "kick") embedFrame.src = `https://player.kick.com/${encodeURIComponent(ch.kickChannel)}`;
            else if (ch.type === "dailymotion") embedFrame.src = `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(ch.dailymotionId)}`;
            else if (ch.type === "vimeo") embedFrame.src = `https://player.vimeo.com/video/${encodeURIComponent(ch.vimeoId)}?autoplay=1`;
-           setTimeout(() => loader.classList.add("hidden"), 900);
+           embedFrame.onload = () => { clearTimeout(loaderTimer); loader.classList.add("hidden"); };
            if (extUrl) { document.getElementById("fallbackText").textContent = `Si ${ch.cat} bloquea el embed:`; document.getElementById("fallbackLink").href = extUrl; fallbackBox.classList.remove("hidden"); }
            return;
        }
@@ -353,16 +367,16 @@
        if (clean.endsWith(".m3u8") && window.Hls && Hls.isSupported()) {
            hls = new Hls({ enableWorker: true, lowLatencyMode: true });
            hls.loadSource(ch.url); hls.attachMedia(video);
-           hls.on(Hls.Events.MANIFEST_PARSED, () => { loader.classList.add("hidden"); video.play().catch(() => {}); });
-           hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { loader.classList.add("hidden"); document.getElementById("fallbackText").textContent = "Señal HLS no disponible."; document.getElementById("fallbackLink").href = ch.url; fallbackBox.classList.remove("hidden"); } });
+           hls.on(Hls.Events.MANIFEST_PARSED, () => { clearTimeout(loaderTimer); loader.classList.add("hidden"); video.play().catch(() => {}); });
+           hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { clearTimeout(loaderTimer); loader.classList.add("hidden"); document.getElementById("fallbackText").textContent = "Señal HLS no disponible."; document.getElementById("fallbackLink").href = ch.url; fallbackBox.classList.remove("hidden"); } });
        } else if (clean.endsWith(".mpd") && window.dashjs) {
            dashPlayer = dashjs.MediaPlayer().create();
            dashPlayer.initialize(video, ch.url, true);
-           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => loader.classList.add("hidden"));
+           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => { clearTimeout(loaderTimer); loader.classList.add("hidden"); });
        } else {
            video.src = ch.url;
-           video.addEventListener("canplay", () => { loader.classList.add("hidden"); video.play().catch(() => {}); }, { once: true });
-           video.addEventListener("error", () => loader.classList.add("hidden"), { once: true });
+           video.addEventListener("canplay", () => { clearTimeout(loaderTimer); loader.classList.add("hidden"); video.play().catch(() => {}); }, { once: true });
+           video.addEventListener("error", () => { clearTimeout(loaderTimer); loader.classList.add("hidden"); showToast("No se pudo reproducir el canal."); }, { once: true });
        }
    }
 
@@ -432,6 +446,7 @@
 
    document.getElementById("searchInput").oninput = (e) => renderList(e.target.value);
    document.getElementById("player-section").addEventListener("mousemove", showControlsTemp);
+   document.getElementById("player-section").addEventListener("touchstart", showControlsTemp, { passive: true });
    renderList();
 </script>
 </body>

@@ -41,7 +41,7 @@
        @media (max-width: 1024px) {
            .app-grid {
                grid-template-columns: minmax(0, 1fr);
-               grid-template-rows: 44dvh 56dvh;
+               grid-template-rows: 42dvh 58dvh;
                grid-template-areas: "main" "nav";
            }
            .app-grid.hide-sidebar {
@@ -59,7 +59,7 @@
        .custom-scroll::-webkit-scrollbar { width: 6px; }
        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(96, 165, 250, 0.7); border-radius: 999px; }
        .glass-bar {
-           background: rgba(9, 14, 28, 0.82);
+           background: rgba(9, 14, 28, 0.84);
            backdrop-filter: blur(18px) saturate(145%);
            -webkit-backdrop-filter: blur(18px) saturate(145%);
            border: 1px solid rgba(255, 255, 255, 0.14);
@@ -90,7 +90,7 @@
 </head>
 <body>
 <div id="appGrid" class="app-grid">
-   <!-- LISTA DE CANALES CON LOGOS -->
+   <!-- GRILLA / LISTA DE CANALES -->
    <aside id="sidebar" class="bg-[#080c15]/95 border-r border-white/10 flex flex-col overflow-hidden z-20">
        <div class="p-4 space-y-3 shrink-0 border-b border-white/10">
            <div class="flex items-center justify-between gap-2">
@@ -109,7 +109,7 @@
            <input id="searchInput" type="text" placeholder="Buscar canal..."
                   class="w-full bg-white/[0.05] border border-white/10 rounded-xl py-2 px-3.5 text-sm focus:outline-none focus:border-blue-400/60">
        </div>
-       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-1.5"></div>
+       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll p-2.5 grid grid-cols-2 lg:grid-cols-1 gap-1.5 content-start"></div>
    </aside>
 
    <!-- REPRODUCTOR -->
@@ -132,14 +132,21 @@
                </div>
            </div>
 
-           <div class="flex flex-col items-end gap-1.5 shrink-0">
-               <div class="glass-bar rounded-2xl px-3.5 py-2 text-right shadow-2xl">
-                   <div id="arClock" class="text-sm md:text-lg font-black tabular-nums leading-none">00:00:00</div>
-                   <div id="arDate" class="text-[9px] text-blue-300 font-bold uppercase mt-0.5">-- --- ----</div>
-               </div>
-               <div id="castBadge" class="hidden items-center gap-1.5 bg-blue-600 px-3 py-1 rounded-full text-[10px] font-bold uppercase shadow-lg">
-                   <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-                   <span id="castDeviceLabel">Cast activo</span>
+           <div class="flex items-start gap-2 shrink-0 pointer-events-auto">
+               <a id="headerExternalBtn" href="#" target="_blank" rel="noopener"
+                  class="hidden glass-bar hover:bg-white/15 rounded-2xl px-3 py-2 text-xs font-bold uppercase flex items-center gap-1.5 shadow-2xl">
+                   <i data-lucide="external-link" class="w-4 h-4"></i>
+                   <span>Abrir</span>
+               </a>
+               <div class="flex flex-col items-end gap-1.5">
+                   <div class="glass-bar rounded-2xl px-3.5 py-2 text-right shadow-2xl">
+                       <div id="arClock" class="text-sm md:text-lg font-black tabular-nums leading-none">00:00:00</div>
+                       <div id="arDate" class="text-[9px] text-blue-300 font-bold uppercase mt-0.5">-- --- ----</div>
+                   </div>
+                   <div id="castBadge" class="hidden items-center gap-1.5 bg-blue-600 px-3 py-1 rounded-full text-[10px] font-bold uppercase shadow-lg">
+                       <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                       <span id="castDeviceLabel">Cast activo</span>
+                   </div>
                </div>
            </div>
        </div>
@@ -263,6 +270,7 @@
    const embedFrame = document.getElementById("embedFrame");
    const topOverlayBar = document.getElementById("topOverlayBar");
    const bottomHudBar = document.getElementById("bottomHudBar");
+   const headerExternalBtn = document.getElementById("headerExternalBtn");
    const statusOverlay = document.getElementById("statusOverlay");
    const statusSpinner = document.getElementById("statusSpinner");
    const statusText = document.getElementById("statusText");
@@ -287,139 +295,3 @@
    const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
    function syncBottomMenuByType(type) {
-       bottomHudBar.style.display = isExternalType(type) ? "none" : "";
-   }
-
-   function setHudHidden(hidden) {
-       topOverlayBar.classList.toggle("hud-hidden", hidden);
-       if (!isExternalType(currentType)) {
-           bottomHudBar.classList.toggle("hud-hidden", hidden);
-       }
-   }
-
-   function wakeHud(delayMs = 4000) {
-       clearTimeout(hudHideTimer);
-       setHudHidden(false);
-       if (currentIndex >= 0) {
-           hudHideTimer = setTimeout(() => setHudHidden(true), delayMs);
-       }
-   }
-
-   function toggleSidebar() {
-       document.getElementById("appGrid").classList.toggle("hide-sidebar");
-       wakeHud();
-   }
-   function showLoading(msg) {
-       statusSpinner.classList.remove("hidden");
-       statusActions.classList.add("hidden");
-       statusText.textContent = msg;
-       statusOverlay.classList.remove("hidden");
-   }
-   function showError(msg, extUrl = "") {
-       statusSpinner.classList.add("hidden");
-       statusText.textContent = msg;
-       statusExternalLink.href = extUrl || "#";
-       statusExternalLink.classList.toggle("hidden", !extUrl);
-       statusActions.classList.remove("hidden");
-       statusOverlay.classList.remove("hidden");
-   }
-   function hideStatus() { statusOverlay.classList.add("hidden"); }
-
-   function setPlayUi(playing) {
-       document.getElementById("playBtnWrap").innerHTML = playing
-           ? '<i data-lucide="pause" class="w-4 h-4 fill-white"></i>'
-           : '<i data-lucide="play" class="w-4 h-4 fill-white"></i>';
-       document.getElementById("playLabel").textContent = playing ? "PAUSA" : "PLAY";
-       safeIcons();
-   }
-
-   video.addEventListener("play", () => setPlayUi(true));
-   video.addEventListener("pause", () => {
-       setPlayUi(false);
-       clearTimeout(resumeGuardTimer);
-       if (keepLocalPlaying && (castSession || ("remote" in video && video.remote.state === "connected"))) {
-           resumeGuardTimer = setTimeout(() => {
-               if (video.paused && keepLocalPlaying) video.play().catch(() => {});
-           }, 450);
-       }
-   });
-
-   function updateClock() {
-       const now = new Date();
-       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
-           timeZone: "America/Argentina/Buenos_Aires",
-           hour: "2-digit",
-           minute: "2-digit",
-           second: "2-digit",
-           hour12: false
-       }).format(now);
-       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
-           timeZone: "America/Argentina/Buenos_Aires",
-           weekday: "long",
-           day: "2-digit",
-           month: "long",
-           year: "numeric"
-       }).format(now).toUpperCase();
-   }
-   updateClock(); setInterval(updateClock, 1000);
-
-   function openPinModal(ch) {
-       pendingChannel = ch;
-       document.getElementById("pinChannelName").textContent = ch.name;
-       pinInput.value = ""; pinError.classList.add("hidden");
-       pinModal.classList.remove("hidden"); pinModal.classList.add("flex");
-       setTimeout(() => pinInput.focus(), 50);
-   }
-   function closePinModal() {
-       pendingChannel = null;
-       pinModal.classList.add("hidden"); pinModal.classList.remove("flex");
-   }
-   pinForm.addEventListener("submit", (e) => {
-       e.preventDefault();
-       if (!pendingChannel) return closePinModal();
-       if (pinInput.value === String(pendingChannel.pin)) {
-           unlockedKeys.add(channelKey(pendingChannel));
-           const idx = channels.indexOf(pendingChannel);
-           closePinModal();
-           renderList(document.getElementById("searchInput").value);
-           playChannel(idx >= 0 ? idx : 0);
-       } else {
-           pinError.classList.remove("hidden");
-           pinInput.select();
-       }
-   });
-
-   function renderList(filter = "") {
-       const list = document.getElementById("channelList");
-       list.innerHTML = "";
-       const q = filter.trim().toLowerCase();
-       channels.forEach((ch, idx) => {
-           if (q && !ch.name.toLowerCase().includes(q) && !ch.cat.toLowerCase().includes(q)) return;
-           const row = document.createElement("div");
-           row.tabIndex = 0; row.dataset.index = idx;
-           row.className = `flex items-center gap-3 p-2.5 rounded-xl cursor-pointer hover:bg-white/10 border border-transparent transition ${idx === currentIndex ? "active-channel" : ""}`;
-
-           const thumb = document.createElement("div");
-           thumb.className = "w-11 h-11 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden";
-           if (ch.logo) {
-               const img = document.createElement("img");
-               img.src = ch.logo; img.alt = ch.name; img.className = "max-w-full max-h-full object-contain";
-               img.onerror = () => {
-                   thumb.className = "w-11 h-11 rounded-lg bg-white/10 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
-                   thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
-               };
-               thumb.appendChild(img);
-           } else {
-               thumb.className = "w-11 h-11 rounded-lg bg-white/10 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
-               thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
-           }
-
-           const meta = document.createElement("div");
-           meta.className = "min-w-0 flex-1";
-           meta.innerHTML = `<p class="font-bold text-sm truncate">${escapeHtml(ch.name)}</p><p class="text-[10px] text-zinc-400 uppercase">${escapeHtml(ch.cat)}</p>`;
-           row.appendChild(thumb); row.appendChild(meta);
-
-           if (isLocked(ch)) {
-               const lock = document.createElement("span");
-               lock.className = "text-amber-400 shrink-0";
-               lock.innerHTML = '<i data-lucide="lock" class="w-4

@@ -8,7 +8,6 @@
    <script src="https://unpkg.com/lucide@latest"></script>
    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
    <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
-   <!-- SDK Oficial de Google Cast -->
    <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
    <style>
        @import url('https://fonts.googleapis.com/css2?family=Onest:wght@300;400;700;900&display=swap');
@@ -21,14 +20,12 @@
            overflow: hidden;
            height: 100vh;
        }
-       /* Layout Base */
        .grid-container {
            display: grid;
            grid-template-areas: "nav main";
            grid-template-columns: 350px 1fr;
            height: 100vh;
        }
-       /* Ajustes para Celulares (Pantalla vertical) */
        @media (max-width: 1024px) {
            .grid-container {
                grid-template-areas:
@@ -38,15 +35,14 @@
                grid-template-rows: 38vh 62vh;
            }
        }
-       /* Forzar Landscape en Fullscreen */
        #player-section:fullscreen,
        #player-section:-webkit-full-screen {
            width: 100vw;
            height: 100vh;
            background: black;
        }
-       #sidebar { grid-area: nav; }
-       #player-section { grid-area: main; }
+       #sidebar { grid-area: nav; min-height: 0; }
+       #player-section { grid-area: main; min-height: 0; }
        .custom-scroll::-webkit-scrollbar { width: 6px; }
        .custom-scroll::-webkit-scrollbar-track { background: #0a0a0a; }
        .custom-scroll::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
@@ -61,16 +57,10 @@
            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
        }
        video, iframe { outline: none; object-fit: contain; }
-
-       /* Foco visible para control remoto de LG (webOS) y Samsung (Tizen) */
-       button:focus,
-       [tabindex="0"]:focus,
-       input:focus {
+       button:focus, [tabindex="0"]:focus, input:focus {
            outline: 2px solid #3b82f6 !important;
            outline-offset: 2px;
        }
-
-       /* Animación cuando está transmitiendo */
        .casting-active {
            background-color: #2563eb !important;
            color: #ffffff !important;
@@ -80,28 +70,24 @@
 </head>
 <body>
 <div class="grid-container">
-
    <aside id="sidebar" class="bg-zinc-950 border-r border-zinc-800 flex flex-col overflow-hidden">
-       <div class="p-5 space-y-4">
+       <div class="p-5 space-y-4 shrink-0">
            <div class="flex items-center gap-3">
                <div class="bg-blue-600 p-2 rounded-lg shadow-lg shadow-blue-900/20">
                    <i data-lucide="tv-2" class="text-white w-5 h-5"></i>
                </div>
                <h1 class="text-xl font-black tracking-tighter italic uppercase">MARCONI <span class="text-blue-500">TV</span></h1>
            </div>
-
            <div class="relative">
                <i data-lucide="search" class="absolute left-3 top-3 w-4 h-4 text-zinc-500"></i>
                <input id="searchInput" type="text" placeholder="Buscar entre canales..."
                       class="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
            </div>
        </div>
-       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll px-3 pb-10 space-y-1">
-       </div>
+       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll px-3 pb-10 space-y-1"></div>
    </aside>
 
    <main id="player-section" class="relative group bg-black flex flex-col overflow-hidden">
-       <!-- Header superior del reproductor + Reloj de Argentina -->
        <div class="overlay-bar absolute top-0 left-0 w-full z-20 p-5 md:p-8 video-gradient-top transition-opacity duration-500 pointer-events-none">
            <div class="flex items-start justify-between gap-4">
                <div class="flex items-center gap-4 md:gap-6 min-w-0">
@@ -111,14 +97,11 @@
                        <h2 id="playerTitle" class="text-2xl md:text-4xl lg:text-5xl font-black uppercase leading-tight truncate">Selecciona un canal</h2>
                    </div>
                </div>
-
-               <!-- Fecha y Hora de Argentina (costado superior derecho) -->
                <div class="flex flex-col items-end gap-2 shrink-0 text-right">
                    <div class="bg-black/75 backdrop-blur-md border border-white/15 px-4 py-2 rounded-xl shadow-lg">
                        <div id="arClock" class="text-xl md:text-2xl font-black tracking-wider tabular-nums leading-none">00:00:00</div>
                        <div id="arDate" class="text-[10px] md:text-xs text-blue-400 font-bold uppercase tracking-widest mt-1">-- --- ----</div>
                    </div>
-                   <!-- Indicador de transmisión activa -->
                    <div id="castStatusBadge" class="hidden items-center gap-2 bg-blue-600/90 backdrop-blur-md px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-lg">
                        <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
                        <span id="castDeviceName">En ambos dispositivos</span>
@@ -127,12 +110,9 @@
            </div>
        </div>
 
-       <!-- Video / Audio / Embeds -->
        <div class="flex-1 relative flex items-center justify-center bg-zinc-950">
            <video id="mainVideo" class="w-full h-full max-h-screen" playsinline crossorigin="anonymous" x-webkit-airplay="allow"></video>
            <iframe id="embedFrame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-
-           <!-- Vista de audio para streams MP3 / AAC -->
            <div id="audioOverlay" class="hidden absolute inset-0 flex-col items-center justify-center bg-zinc-950 gap-4 pointer-events-none">
                <img id="audioLogo" src="" class="w-28 h-28 md:w-36 md:h-36 object-contain bg-white rounded-2xl p-3 shadow-2xl" onerror="this.style.display='none'">
                <div class="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-widest">
@@ -140,63 +120,42 @@
                    <span id="audioFormatLabel">AUDIO EN VIVO</span>
                </div>
            </div>
-
            <div id="loader" class="absolute inset-0 flex items-center justify-center bg-black/50 z-10 hidden">
                <div class="animate-spin rounded-full h-14 w-14 border-4 border-blue-600 border-t-transparent"></div>
            </div>
            <div id="signalToast" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 bg-zinc-900/95 border border-zinc-700 text-zinc-100 px-4 py-2 rounded-xl text-xs font-semibold z-20 shadow-xl whitespace-nowrap"></div>
        </div>
 
-       <!-- Controles inferiores -->
        <div class="overlay-bar absolute bottom-0 left-0 w-full z-20 p-5 md:p-8 video-gradient-bottom transition-opacity duration-500">
            <div class="flex items-center justify-between gap-4 flex-wrap">
                <div class="flex items-center gap-2 md:gap-3">
-                   <!-- Canal anterior -->
-                   <button onclick="prevChannel()" title="Canal anterior"
-                           class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
+                   <button onclick="prevChannel()" title="Canal anterior" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
                        <i data-lucide="skip-back" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
                    </button>
-
-                   <!-- Retroceder 10s -->
-                   <button onclick="seekBy(-10)" title="Retroceder 10 segundos"
-                           class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
+                   <button onclick="seekBy(-10)" title="Retroceder 10 segundos" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
                        <i data-lucide="rotate-ccw" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
                    </button>
-
-                   <!-- Play / Pausa -->
-                   <button id="playToggleBtn" onclick="togglePlay()" title="Reproducir / Pausar"
-                           class="hover:scale-110 active:scale-95 transition-all bg-blue-600 hover:bg-blue-500 p-3.5 rounded-full shadow-lg shadow-blue-900/40">
+                   <button id="playToggleBtn" onclick="togglePlay()" title="Reproducir / Pausar" class="hover:scale-110 active:scale-95 transition-all bg-blue-600 hover:bg-blue-500 p-3.5 rounded-full shadow-lg shadow-blue-900/40">
                        <span id="playBtnWrap"><i data-lucide="play" class="w-6 h-6 md:w-7 md:h-7 fill-white text-white"></i></span>
                    </button>
-
-                   <!-- Avanzar 10s -->
-                   <button onclick="seekBy(10)" title="Avanzar 10 segundos"
-                           class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
+                   <button onclick="seekBy(10)" title="Avanzar 10 segundos" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
                        <i data-lucide="rotate-cw" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
                    </button>
-
-                   <!-- Canal siguiente -->
-                   <button onclick="nextChannel()" title="Canal siguiente"
-                           class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
+                   <button onclick="nextChannel()" title="Canal siguiente" class="hover:scale-110 active:scale-95 transition-all bg-white/10 hover:bg-white/20 p-3 rounded-full backdrop-blur-md">
                        <i data-lucide="skip-forward" class="w-5 h-5 md:w-6 md:h-6 text-white"></i>
                    </button>
-
                    <div class="hidden sm:flex items-center gap-3 bg-white/5 p-2 px-4 rounded-2xl border border-white/10 ml-2">
                        <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400"></i>
                        <input type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-20 md:w-32 accent-blue-500 cursor-pointer">
                    </div>
                </div>
-
-               <!-- Botones derechos: Cast + Fullscreen -->
                <div class="flex items-center gap-3">
-                   <button id="castBtn" onclick="triggerCast()" title="Transmitir en ambos dispositivos (TV + Aquí)"
-                           class="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 text-white p-3 md:px-5 md:py-3 rounded-full font-bold text-sm transition-all active:scale-95">
+                   <button id="castBtn" onclick="triggerCast()" title="Transmitir en ambos dispositivos (TV + Aquí)" class="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 text-white p-3 md:px-5 md:py-3 rounded-full font-bold text-sm transition-all active:scale-95">
                        <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                            <path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm18-7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7zM1 10v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
                        </svg>
                        <span class="hidden lg:inline">TRANSMITIR</span>
                    </button>
-
                    <button onclick="handleFullscreen()" class="flex items-center gap-2 bg-blue-600 text-white px-5 md:px-8 py-3 rounded-full font-black text-sm md:text-base hover:bg-blue-500 transition-all shadow-xl active:translate-y-1">
                        <i data-lucide="maximize" class="w-5 h-5"></i>
                        <span class="hidden md:inline">PANTALLA COMPLETA</span>
@@ -207,55 +166,28 @@
    </main>
 </div>
 
-<!-- Modal de Compatibilidad Samsung / LG / Smart TV -->
 <div id="tvModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
         <div class="flex items-center justify-between border-b border-zinc-800 pb-4">
-            <div class="flex items-center gap-3">
-                <div class="bg-blue-600/20 text-blue-400 p-2 rounded-lg">
-                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
-                        <path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm18-7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7zM1 10v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
-                    </svg>
-                </div>
-                <h3 class="font-black text-lg uppercase">Reproducir en Ambos (TV + Aquí)</h3>
-            </div>
+            <h3 class="font-black text-lg uppercase">Reproducir en Ambos (TV + Aquí)</h3>
             <button onclick="closeTvModal()" class="text-zinc-400 hover:text-white p-1">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
-
         <div class="space-y-3 text-sm text-zinc-300">
-            <p class="text-zinc-400">Compatible con <strong>Samsung (Tizen)</strong> y <strong>LG (webOS)</strong>. En la TV podés usar las flechas o CH+/CH- del control remoto.</p>
-
-            <div class="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 space-y-1">
-                <p class="font-bold text-white flex items-center gap-2">
-                    <span class="text-blue-500">1.</span> Duplicar pantalla / pestaña
-                </p>
-                <p class="text-xs text-zinc-400">En PC (Chrome/Edge): usa <strong>Transmitir &gt; Transmitir pestaña</strong>. En celular: usa <strong>Smart View</strong> (Samsung) o <strong>Screen Share</strong> (LG).</p>
-            </div>
-
-            <div class="bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 space-y-1">
-                <p class="font-bold text-white flex items-center gap-2">
-                    <span class="text-blue-500">2.</span> Enlace directo para app/reproductor en la TV
-                </p>
-                <div class="flex items-center gap-2 pt-2">
-                    <input id="streamUrlCopy" type="text" readonly class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-300 font-mono">
-                    <button onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">
-                        Copiar
-                    </button>
-                </div>
+            <p class="text-zinc-400">Compatible con <strong>Samsung (Tizen)</strong> y <strong>LG (webOS)</strong>.</p>
+            <div class="flex items-center gap-2 pt-2">
+                <input id="streamUrlCopy" type="text" readonly class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-300 font-mono">
+                <button onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">Copiar</button>
             </div>
         </div>
-
-        <button onclick="closeTvModal()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-2.5 rounded-xl text-sm transition-colors">
-            Listo
-        </button>
+        <button onclick="closeTvModal()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-2.5 rounded-xl text-sm transition-colors">Listo</button>
     </div>
 </div>
 
 <script>
    const channels = [
-       
+      
        { name: "TELEFE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a08a/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34579040_ico.png?ts=1795747458", cat: "NACIONALES" },
        { name: "EL TRECE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a07b/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647739_ico.png?ts=1795747794", cat: "NACIONALES" },
        { name: "EL NUEVE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a08k/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647692_ico.png?ts=1798012039", cat: "NACIONALES" },
@@ -370,60 +302,49 @@
        { name: "NACIONAL AM870", url: "https://ice3.edge-apps.net/joy-radios/am870/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716511414/radios/appJOY/Logo_AM870_kyslsa.png", cat: "Radio" },
        { name: "RADIO NACIONAL CLASICA", url: "https://ice3.edge-apps.net/joy-radios/clasica/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504906/radios/appJOY/Logo_NacionalClasica_urqkxf.png", cat: "Radio" },
        { name: "FM PLUS ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/frecuencia_plus/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1714824501/radios/logo_fmplus_br21jy.png", cat: "Radio" }
-      { name: "YOUTUBE CANAL (POR ID)", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "https://www.appcreator24.com/srv/imgs/seccs/39330151_ico.png?ts=1798269677", cat: "YouTube" },
-       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "https://static.twitchcdn.net/assets/favicon-32-e29e246c157142c94346.png", cat: "Twitch" },
-       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "https://kick.com/favicon.ico", cat: "Kick" },
-       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "https://static1.dmcdn.net/images/favicons/favicon-32x32.png", cat: "Dailymotion" },
-       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "https://f.vimeocdn.com/images_v6/favicon.ico", cat: "Vimeo" },
-       { name: "FACEBOOK VIDEO", type: "facebook", url: "https://www.facebook.com/facebook/videos/10153231379946729/", logo: "https://static.xx.fbcdn.net/rsrc.php/yT/r/aGT3gskzWBf.ico", cat: "Facebook" },
-       { name: "OK.RU VIDEO", type: "ok", okId: "1234567890", logo: "https://ok.ru/favicon.ico", cat: "OK.ru" }
+      { name: "YOUTUBE CANAL (POR ID)", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "", cat: "YouTube" },
+       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "", cat: "Twitch" },
+       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "", cat: "Kick" },
+       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "", cat: "Dailymotion" },
+       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "", cat: "Vimeo" },
+       { name: "FACEBOOK VIDEO", type: "facebook", url: "https://www.facebook.com/facebook/videos/10153231379946729/", logo: "", cat: "Facebook" },
+       { name: "OK.RU VIDEO", type: "ok", okId: "1234567890", logo: "", cat: "OK.ru" }
    ];
 
    const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo", "facebook", "ok"]);
-
    const video = document.getElementById('mainVideo');
    const embedFrame = document.getElementById('embedFrame');
-   let hls = null;
-   let dashPlayer = null;
-   let currentChannel = null;
-   let currentIndex = -1;
-   let currentFormat = "native";
-   let ytIsPaused = false;
-   let castSession = null;
-   let keepLocalPlaying = true;
-   let resumeTimer = null;
-   let uiTimer = null;
+   let hls = null, dashPlayer = null, currentChannel = null, currentIndex = -1, currentFormat = "native", ytIsPaused = false, castSession = null, keepLocalPlaying = true, resumeTimer = null, uiTimer = null;
+
+   function safeIcons() {
+       try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (_) {}
+   }
 
    function extractYouTubeChannelId(ch) {
        if (ch.channelId) return ch.channelId.trim();
        const m = (ch.url || "").match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)/i);
        return m ? m[1] : "";
    }
-
    function extractTwitchChannel(ch) {
        if (ch.twitchChannel) return ch.twitchChannel.trim().toLowerCase();
        const m = (ch.url || "").match(/twitch\.tv\/([A-Za-z0-9_]+)/i);
        return m ? m[1].toLowerCase() : "";
    }
-
    function extractKickChannel(ch) {
        if (ch.kickChannel) return ch.kickChannel.trim().toLowerCase();
        const m = (ch.url || "").match(/kick\.com\/([A-Za-z0-9_-]+)/i);
        return m ? m[1].toLowerCase() : "";
    }
-
    function extractDailymotionId(ch) {
        if (ch.dailymotionId) return ch.dailymotionId.trim();
        const m = (ch.url || "").match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);
        return m ? m[1] : "";
    }
-
    function extractVimeoId(ch) {
        if (ch.vimeoId) return ch.vimeoId.trim();
        const m = (ch.url || "").match(/vimeo\.com\/(?:video\/)?(\d+)/i);
        return m ? m[1] : "";
    }
-
    function extractOkId(ch) {
        if (ch.okId) return ch.okId.trim();
        const m = (ch.url || "").match(/ok\.ru\/(?:video|videoembed)\/(\d+)/i);
@@ -440,7 +361,6 @@
        if (url.includes("vimeo.com/")) return "vimeo";
        if (url.includes("facebook.com/")) return "facebook";
        if (url.includes("ok.ru/")) return "ok";
-
        const clean = url.split("?")[0].split("#")[0];
        if (clean.endsWith(".m3u8") || url.includes(".m3u8")) return "m3u8";
        if (clean.endsWith(".mpd") || url.includes(".mpd")) return "mpd";
@@ -450,26 +370,9 @@
        return "native";
    }
 
-   function getMimeType(format) {
-       switch (format) {
-           case "m3u8": return "application/x-mpegurl";
-           case "mpd":  return "application/dash+xml";
-           case "mp4":  return "video/mp4";
-           case "mp3":  return "audio/mpeg";
-           case "aac":  return "audio/aac";
-           default:     return "application/x-mpegurl";
-       }
-   }
-
    function destroyPlayers() {
-       if (hls) {
-           hls.destroy();
-           hls = null;
-       }
-       if (dashPlayer) {
-           dashPlayer.reset();
-           dashPlayer = null;
-       }
+       try { if (hls) { hls.destroy(); hls = null; } } catch (_) {}
+       try { if (dashPlayer) { dashPlayer.reset(); dashPlayer = null; } } catch (_) {}
        video.removeAttribute("src");
        video.load();
        embedFrame.src = "about:blank";
@@ -480,25 +383,10 @@
        embedFrame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
    }
 
-   // ==========================================
-   // RELOJ Y FECHA DE ARGENTINA (24 HS)
-   // ==========================================
    function updateArgentinaClock() {
        const now = new Date();
-       const timeFmt = new Intl.DateTimeFormat('es-AR', {
-           timeZone: 'America/Argentina/Buenos_Aires',
-           hour: '2-digit',
-           minute: '2-digit',
-           second: '2-digit',
-           hour12: false
-       });
-       const dateFmt = new Intl.DateTimeFormat('es-AR', {
-           timeZone: 'America/Argentina/Buenos_Aires',
-           weekday: 'short',
-           day: '2-digit',
-           month: 'short',
-           year: 'numeric'
-       });
+       const timeFmt = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+       const dateFmt = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
        document.getElementById('arClock').textContent = timeFmt.format(now);
        document.getElementById('arDate').textContent = dateFmt.format(now).replaceAll('.', '').toUpperCase();
    }
@@ -509,9 +397,7 @@
        const bars = document.querySelectorAll('.overlay-bar');
        bars.forEach(b => b.style.opacity = "1");
        clearTimeout(uiTimer);
-       uiTimer = setTimeout(() => {
-           if (!video.paused) bars.forEach(b => b.style.opacity = "0");
-       }, 4000);
+       uiTimer = setTimeout(() => { if (!video.paused) bars.forEach(b => b.style.opacity = "0"); }, 4000);
    }
 
    function showToast(msg, duration = 3000) {
@@ -523,11 +409,10 @@
    }
 
    function setPlayIcon(isPlaying) {
-       const wrap = document.getElementById('playBtnWrap');
-       wrap.innerHTML = isPlaying
+       document.getElementById('playBtnWrap').innerHTML = isPlaying
            ? '<i data-lucide="pause" class="w-6 h-6 md:w-7 md:h-7 fill-white text-white"></i>'
            : '<i data-lucide="play" class="w-6 h-6 md:w-7 md:h-7 fill-white text-white"></i>';
-       lucide.createIcons();
+       safeIcons();
    }
 
    video.addEventListener('play', () => setPlayIcon(true));
@@ -535,203 +420,69 @@
        setPlayIcon(false);
        clearTimeout(resumeTimer);
        if (keepLocalPlaying && (castSession || ('remote' in video && video.remote.state === 'connected'))) {
-           resumeTimer = setTimeout(() => {
-               if (video.paused && keepLocalPlaying) video.play().catch(() => {});
-           }, 500);
+           resumeTimer = setTimeout(() => { if (video.paused && keepLocalPlaying) video.play().catch(() => {}); }, 500);
        }
    });
 
-   // ==========================================
-   // CANALES Y RETROCESO/AVANCE
-   // ==========================================
    function prevChannel() {
        if (!channels.length) return;
        const nextIdx = currentIndex > 0 ? currentIndex - 1 : channels.length - 1;
        playSource(channels[nextIdx], nextIdx);
        showControlsTemp();
    }
-
    function nextChannel() {
        if (!channels.length) return;
        const nextIdx = currentIndex >= 0 && currentIndex < channels.length - 1 ? currentIndex + 1 : 0;
        playSource(channels[nextIdx], nextIdx);
        showControlsTemp();
    }
-
    function seekBy(seconds) {
-       if (!currentChannel) {
-           showToast("Primero seleccioná un canal.");
-           return;
-       }
-       if (currentFormat === "youtube") {
-           sendYouTubeCommand("seekTo", [seconds, false]);
-           showToast(seconds < 0 ? `Retrocedido ${Math.abs(seconds)}s` : `Avanzado ${seconds}s`, 1500);
-           showControlsTemp();
-           return;
-       }
-       if (EMBED_TYPES.has(currentFormat)) {
-           showToast("Este reproductor externo no permite saltar desde aquí.");
-           return;
-       }
+       if (!currentChannel) return showToast("Primero seleccioná un canal.");
+       if (currentFormat === "youtube") { sendYouTubeCommand("seekTo", [seconds, false]); return showToast(seconds < 0 ? `Retrocedido ${Math.abs(seconds)}s` : `Avanzado ${seconds}s`, 1500); }
+       if (EMBED_TYPES.has(currentFormat)) return showToast("Este reproductor externo no permite saltar desde aquí.");
        const seekable = video.seekable;
-       if (!seekable || seekable.length === 0) {
-           showToast("Señal en vivo sin buffer para retroceder/avanzar.");
-           return;
-       }
-       const minTime = seekable.start(0);
-       const maxTime = seekable.end(seekable.length - 1);
-       if (!Number.isFinite(minTime) || !Number.isFinite(maxTime) || maxTime <= minTime) {
-           showToast("Señal en vivo sin buffer para retroceder/avanzar.");
-           return;
-       }
-       video.currentTime = Math.min(maxTime, Math.max(minTime, video.currentTime + seconds));
+       if (!seekable || seekable.length === 0) return showToast("Señal en vivo sin buffer para retroceder/avanzar.");
+       video.currentTime = Math.min(seekable.end(seekable.length - 1), Math.max(seekable.start(0), video.currentTime + seconds));
        showToast(seconds < 0 ? `Retrocedido ${Math.abs(seconds)}s` : `Avanzado ${seconds}s`, 1500);
        showControlsTemp();
    }
 
-   // ==========================================
-   // GOOGLE CAST / SMART TV
-   // ==========================================
    window['__onGCastApiAvailable'] = function(isAvailable) {
-       if (!isAvailable || !window.cast?.framework) return;
-       const context = cast.framework.CastContext.getInstance();
-       context.setOptions({
-           receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
-           autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
-       });
-
-       context.addEventListener(
-           cast.framework.CastContextEventType.SESSION_STATE_CHANGED,
-           (event) => {
-               if (event.sessionState === cast.framework.SessionState.SESSION_STARTED ||
-                   event.sessionState === cast.framework.SessionState.SESSION_RESUMED) {
-                   castSession = context.getCurrentSession();
-                   updateCastUI(true, castSession?.getCastDevice()?.friendlyName || "Smart TV");
-                   if (currentChannel) loadMediaOnCast(currentChannel);
-               } else if (event.sessionState === cast.framework.SessionState.SESSION_ENDED) {
-                   castSession = null;
-                   updateCastUI(false);
-               }
-           }
-       );
+       try {
+           if (!isAvailable || !window.cast?.framework) return;
+           const context = cast.framework.CastContext.getInstance();
+           context.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+       } catch (_) {}
    };
 
-   function loadMediaOnCast(ch) {
-       if (!castSession || !window.chrome?.cast?.media || !ch.url) return;
-       const fmt = detectFormat(ch);
-       if (EMBED_TYPES.has(fmt)) {
-           showToast("Para plataformas externas en TV usá Transmitir pestaña o app nativa.");
-           return;
-       }
-       const mimeType = getMimeType(fmt);
-       const mediaInfo = new chrome.cast.media.MediaInfo(ch.url, mimeType);
-       mediaInfo.streamType = (fmt === "mp4" || fmt === "mp3")
-           ? chrome.cast.media.StreamType.BUFFERED
-           : chrome.cast.media.StreamType.LIVE;
-       mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
-       mediaInfo.metadata.metadataType = chrome.cast.media.MetadataType.GENERIC;
-       mediaInfo.metadata.title = ch.name;
-       mediaInfo.metadata.subtitle = "MARCONI TV - " + ch.cat;
-       if (ch.logo) mediaInfo.metadata.images = [{ url: ch.logo }];
-
-       const request = new chrome.cast.media.LoadRequest(mediaInfo);
-       castSession.loadMedia(request).then(
-           () => {
-               if (keepLocalPlaying && video.paused) video.play().catch(() => {});
-           },
-           (errorCode) => console.error('Error enviando stream a Cast:', errorCode)
-       );
-   }
-
-   function updateCastUI(isCasting, deviceName = "Smart TV") {
-       const btn = document.getElementById('castBtn');
-       const badge = document.getElementById('castStatusBadge');
-       const nameEl = document.getElementById('castDeviceName');
-
-       if (isCasting) {
-           btn.classList.add('casting-active');
-           badge.classList.remove('hidden');
-           badge.classList.add('flex');
-           nameEl.innerText = `En ambos: Aquí + ${deviceName}`;
-       } else {
-           btn.classList.remove('casting-active');
-           badge.classList.add('hidden');
-           badge.classList.remove('flex');
-       }
-   }
-
-   function getShareableUrl(ch, fmt) {
-       if (ch.url) return ch.url;
-       if (fmt === "youtube") return `https://www.youtube.com/channel/${extractYouTubeChannelId(ch)}/live`;
-       if (fmt === "twitch") return `https://www.twitch.tv/${extractTwitchChannel(ch)}`;
-       if (fmt === "kick") return `https://kick.com/${extractKickChannel(ch)}`;
-       if (fmt === "dailymotion") return `https://www.dailymotion.com/video/${extractDailymotionId(ch)}`;
-       if (fmt === "vimeo") return `https://vimeo.com/${extractVimeoId(ch)}`;
-       if (fmt === "ok") return `https://ok.ru/video/${extractOkId(ch)}`;
-       return "";
-   }
-
-   async function triggerCast() {
-       if (!currentChannel) {
-           showToast("Primero seleccioná un canal para transmitir.");
-           return;
-       }
-       keepLocalPlaying = true;
-       const isEmbed = EMBED_TYPES.has(currentFormat);
-       if (!isEmbed && video.paused) video.play().catch(() => {});
-
-       if (!isEmbed && window.cast && cast.framework) {
-           try {
-               await cast.framework.CastContext.getInstance().requestSession();
-               if (keepLocalPlaying && video.paused) video.play().catch(() => {});
-               return;
-           } catch (err) {
-               if (err === 'cancel') return;
-           }
-       }
-
-       if (!isEmbed && 'remote' in video) {
-           try {
-               await video.remote.prompt();
-               if (keepLocalPlaying && video.paused) video.play().catch(() => {});
-               return;
-           } catch (_) {}
-       }
-
-       document.getElementById('streamUrlCopy').value = getShareableUrl(currentChannel, currentFormat);
+   function triggerCast() {
+       if (!currentChannel) return showToast("Primero seleccioná un canal para transmitir.");
+       document.getElementById('streamUrlCopy').value = currentChannel.url || "";
        const modal = document.getElementById('tvModal');
-       modal.classList.remove('hidden');
-       modal.classList.add('flex');
+       modal.classList.remove('hidden'); modal.classList.add('flex');
    }
-
    function closeTvModal() {
        const modal = document.getElementById('tvModal');
-       modal.classList.add('hidden');
-       modal.classList.remove('flex');
+       modal.classList.add('hidden'); modal.classList.remove('flex');
    }
-
    function copyStreamUrl() {
        const input = document.getElementById('streamUrlCopy');
        input.select();
        navigator.clipboard?.writeText(input.value).then(() => showToast("Enlace copiado."));
    }
 
-   // ==========================================
-   // REPRODUCTOR Y LISTA DE CANALES
-   // ==========================================
    function loadChannels(filter = "") {
        const container = document.getElementById('channelList');
        container.innerHTML = "";
-
        channels.forEach((ch, realIndex) => {
-           if (filter && !ch.name.toLowerCase().includes(filter.toLowerCase())) return;
+           if (filter && !ch.name.toLowerCase().includes(filter.toLowerCase()) && !ch.cat.toLowerCase().includes(filter.toLowerCase())) return;
            const btn = document.createElement('div');
-           const isActive = realIndex === currentIndex;
            btn.tabIndex = 0;
-           btn.className = `flex items-center gap-4 p-3 rounded-xl cursor-pointer hover:bg-zinc-900 transition-all border border-transparent hover:border-zinc-800 group mb-1 ${isActive ? 'active-channel' : ''}`;
+           btn.className = `flex items-center gap-4 p-3 rounded-xl cursor-pointer hover:bg-zinc-900 transition-all border border-transparent hover:border-zinc-800 group mb-1 ${realIndex === currentIndex ? 'active-channel' : ''}`;
+           const badge = ch.cat.slice(0, 3).toUpperCase();
            btn.innerHTML = `
-               <div class="w-12 h-12 bg-white rounded-lg flex items-center justify-center overflow-hidden p-1 shadow-md group-hover:scale-110 transition-transform shrink-0">
-                    <img src="${ch.logo}" class="max-h-full object-contain" onerror="this.style.display='none'">
+               <div class="w-12 h-12 bg-zinc-800 text-blue-400 font-black text-xs rounded-lg flex items-center justify-center overflow-hidden p-1 shadow-md shrink-0">
+                   ${ch.logo ? `<img src="${ch.logo}" class="max-h-full object-contain bg-white rounded p-0.5" onerror="this.parentElement.textContent='${badge}'">` : badge}
                </div>
                <div class="flex-1 min-w-0">
                    <p class="font-bold text-zinc-100 text-sm truncate">${ch.name}</p>
@@ -739,12 +490,7 @@
                </div>
            `;
            btn.onclick = () => playSource(ch, realIndex);
-           btn.onkeydown = (e) => {
-               if (e.key === 'Enter' || e.key === ' ') {
-                   e.preventDefault();
-                   playSource(ch, realIndex);
-               }
-           };
+           btn.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSource(ch, realIndex); } };
            container.appendChild(btn);
        });
    }
@@ -752,249 +498,105 @@
    function buildEmbedUrl(ch, fmt) {
        const parentHost = window.location.hostname || "localhost";
        if (fmt === "youtube") {
-           const ytChannelId = extractYouTubeChannelId(ch);
-           if (!ytChannelId || ytChannelId === "UC...") return "";
-           const origin = (window.location.origin && window.location.origin.startsWith("http"))
-               ? `&origin=${encodeURIComponent(window.location.origin)}`
-               : "";
-           return `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(ytChannelId)}&autoplay=1&enablejsapi=1&rel=0${origin}`;
+           const id = extractYouTubeChannelId(ch);
+           return (!id || id === "UC...") ? "" : `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(id)}&autoplay=1&enablejsapi=1&rel=0`;
        }
-       if (fmt === "twitch") {
-           const twChannel = extractTwitchChannel(ch);
-           return twChannel ? `https://player.twitch.tv/?channel=${encodeURIComponent(twChannel)}&parent=${encodeURIComponent(parentHost)}&autoplay=true` : "";
-       }
-       if (fmt === "kick") {
-           const kickChannel = extractKickChannel(ch);
-           return kickChannel ? `https://player.kick.com/${encodeURIComponent(kickChannel)}` : "";
-       }
-       if (fmt === "dailymotion") {
-           const dmId = extractDailymotionId(ch);
-           return dmId ? `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(dmId)}` : "";
-       }
-       if (fmt === "vimeo") {
-           const vId = extractVimeoId(ch);
-           return vId ? `https://player.vimeo.com/video/${encodeURIComponent(vId)}?autoplay=1` : "";
-       }
-       if (fmt === "facebook") {
-           return ch.url ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(ch.url)}&show_text=false&autoplay=true` : "";
-       }
-       if (fmt === "ok") {
-           const okId = extractOkId(ch);
-           return okId ? `https://ok.ru/videoembed/${encodeURIComponent(okId)}?autoplay=1` : "";
-       }
+       if (fmt === "twitch") return `https://player.twitch.tv/?channel=${encodeURIComponent(extractTwitchChannel(ch))}&parent=${encodeURIComponent(parentHost)}&autoplay=true`;
+       if (fmt === "kick") return `https://player.kick.com/${encodeURIComponent(extractKickChannel(ch))}`;
+       if (fmt === "dailymotion") return `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(extractDailymotionId(ch))}`;
+       if (fmt === "vimeo") return `https://player.vimeo.com/video/${encodeURIComponent(extractVimeoId(ch))}?autoplay=1`;
+       if (fmt === "facebook") return ch.url ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(ch.url)}&show_text=false&autoplay=true` : "";
+       if (fmt === "ok") return `https://ok.ru/videoembed/${encodeURIComponent(extractOkId(ch))}?autoplay=1`;
        return "";
    }
 
    function playSource(ch, realIndex = -1) {
        currentChannel = ch;
        currentIndex = realIndex >= 0 ? realIndex : channels.findIndex(c => c.name === ch.name);
-       keepLocalPlaying = true;
-       ytIsPaused = false;
-
-       document.querySelectorAll('#channelList > div').forEach((el) => {
-           const chName = el.querySelector('p')?.textContent;
-           el.classList.toggle('active-channel', chName === ch.name);
-       });
+       keepLocalPlaying = true; ytIsPaused = false;
+       loadChannels(document.getElementById('searchInput').value);
 
        document.getElementById('playerTitle').innerText = ch.name;
        document.getElementById('currentCat').innerText = ch.cat;
-
        const logo = document.getElementById('currentLogo');
-       if (ch.logo) {
-           logo.src = ch.logo;
-           logo.style.display = 'block';
-       } else {
-           logo.style.display = 'none';
-       }
+       if (ch.logo) { logo.src = ch.logo; logo.style.display = 'block'; } else { logo.style.display = 'none'; }
 
        const fmt = detectFormat(ch);
        currentFormat = fmt;
-       const isAudioOnly = (fmt === "mp3" || fmt === "aac");
        const audioOverlay = document.getElementById('audioOverlay');
-       if (isAudioOnly) {
-           document.getElementById('audioLogo').src = ch.logo || "";
-           document.getElementById('audioLogo').style.display = ch.logo ? "block" : "none";
+       if (fmt === "mp3" || fmt === "aac") {
            document.getElementById('audioFormatLabel').textContent = `AUDIO ${fmt.toUpperCase()}`;
-           audioOverlay.classList.remove('hidden');
-           audioOverlay.classList.add('flex');
+           audioOverlay.classList.remove('hidden'); audioOverlay.classList.add('flex');
        } else {
-           audioOverlay.classList.add('hidden');
-           audioOverlay.classList.remove('flex');
+           audioOverlay.classList.add('hidden'); audioOverlay.classList.remove('flex');
        }
-
-       if (castSession) loadMediaOnCast(ch);
 
        document.getElementById('loader').classList.remove('hidden');
        destroyPlayers();
 
        if (EMBED_TYPES.has(fmt)) {
            const embedUrl = buildEmbedUrl(ch, fmt);
-           if (!embedUrl) {
-               document.getElementById('loader').classList.add('hidden');
-               showToast(`Completá el ID o canal de ${fmt.toUpperCase()}.`);
-               return;
-           }
-           video.classList.add('hidden');
-           embedFrame.classList.remove('hidden');
-           embedFrame.src = embedUrl;
+           if (!embedUrl) { document.getElementById('loader').classList.add('hidden'); return showToast(`Completá el ID/canal de ${fmt.toUpperCase()}.`); }
+           video.classList.add('hidden'); embedFrame.classList.remove('hidden'); embedFrame.src = embedUrl;
            setPlayIcon(true);
            setTimeout(() => document.getElementById('loader').classList.add('hidden'), 900);
            return;
        }
 
-       embedFrame.classList.add('hidden');
-       video.classList.remove('hidden');
-
-       if (fmt === "m3u8" && Hls.isSupported()) {
+       embedFrame.classList.add('hidden'); video.classList.remove('hidden');
+       if (fmt === "m3u8" && window.Hls && Hls.isSupported()) {
            hls = new Hls({ enableWorker: true, lowLatencyMode: true });
-           hls.loadSource(ch.url);
-           hls.attachMedia(video);
-           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-               document.getElementById('loader').classList.add('hidden');
-               video.play().catch(() => {});
-           });
-           hls.on(Hls.Events.ERROR, (_, data) => {
-               if (data.fatal) {
-                   document.getElementById('loader').classList.add('hidden');
-                   showToast("Señal HLS no disponible o bloqueada por CORS/token.");
-               }
-           });
+           hls.loadSource(ch.url); hls.attachMedia(video);
+           hls.on(Hls.Events.MANIFEST_PARSED, () => { document.getElementById('loader').classList.add('hidden'); video.play().catch(() => {}); });
+           hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { document.getElementById('loader').classList.add('hidden'); showToast("Señal HLS no disponible."); } });
        } else if (fmt === "mpd" && window.dashjs) {
            dashPlayer = dashjs.MediaPlayer().create();
            dashPlayer.initialize(video, ch.url, true);
-           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
-               document.getElementById('loader').classList.add('hidden');
-               video.play().catch(() => {});
-           });
-           dashPlayer.on(dashjs.MediaPlayer.events.ERROR, () => {
-               document.getElementById('loader').classList.add('hidden');
-               showToast("Error al reproducir la señal MPD (DASH).");
-           });
+           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => { document.getElementById('loader').classList.add('hidden'); video.play().catch(() => {}); });
        } else {
-           video.src = ch.url;
-           video.load();
-           video.addEventListener('canplay', () => {
-               document.getElementById('loader').classList.add('hidden');
-               video.play().catch(() => {});
-           }, { once: true });
-           video.addEventListener('error', () => {
-               document.getElementById('loader').classList.add('hidden');
-               showToast(`Error al reproducir (${fmt.toUpperCase()}).`);
-           }, { once: true });
+           video.src = ch.url; video.load();
+           video.addEventListener('canplay', () => { document.getElementById('loader').classList.add('hidden'); video.play().catch(() => {}); }, { once: true });
        }
    }
 
    function handleFullscreen() {
        const p = document.getElementById('player-section');
        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
-       if (!isFs) {
-           const req = p.requestFullscreen || p.webkitRequestFullscreen;
-           req?.call(p)?.then(() => {
-               screen.orientation?.lock?.('landscape').catch(() => {});
-           }).catch(() => {});
-       } else {
-           const exit = document.exitFullscreen || document.webkitExitFullscreen;
-           exit?.call(document)?.catch(() => {});
-           screen.orientation?.unlock?.();
-       }
+       if (!isFs) (p.requestFullscreen || p.webkitRequestFullscreen)?.call(p)?.catch(() => {});
+       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch(() => {});
    }
-
    function togglePlay() {
-       if (!currentChannel && channels.length) {
-           playSource(channels[0], 0);
-           return;
-       }
+       if (!currentChannel && channels.length) return playSource(channels[0], 0);
        if (currentFormat === "youtube") {
-           if (ytIsPaused) {
-               sendYouTubeCommand("playVideo");
-               ytIsPaused = false;
-               setPlayIcon(true);
-           } else {
-               sendYouTubeCommand("pauseVideo");
-               ytIsPaused = true;
-               setPlayIcon(false);
-           }
-           showControlsTemp();
+           ytIsPaused = !ytIsPaused;
+           sendYouTubeCommand(ytIsPaused ? "pauseVideo" : "playVideo");
+           setPlayIcon(!ytIsPaused);
            return;
        }
-       if (EMBED_TYPES.has(currentFormat)) {
-           showToast("Usá el control de pausa dentro del reproductor externo.");
-           return;
-       }
-       if (video.paused) {
-           keepLocalPlaying = true;
-           video.play().catch(() => {});
-       } else {
-           keepLocalPlaying = false;
-           clearTimeout(resumeTimer);
-           video.pause();
-       }
-       showControlsTemp();
+       if (EMBED_TYPES.has(currentFormat)) return showToast("Usá el control del reproductor externo.");
+       if (video.paused) { keepLocalPlaying = true; video.play().catch(() => {}); }
+       else { keepLocalPlaying = false; clearTimeout(resumeTimer); video.pause(); }
    }
-
    function setVolume(v) {
-       const vol = Number(v);
-       video.volume = vol;
-       if (currentFormat === "youtube") {
-           sendYouTubeCommand("setVolume", [Math.round(vol * 100)]);
-       }
+       const vol = Number(v); video.volume = vol;
+       if (currentFormat === "youtube") sendYouTubeCommand("setVolume", [Math.round(vol * 100)]);
    }
 
-   // ==========================================
-   // CONTROL REMOTO (LG webOS / SAMSUNG Tizen / TECLADO)
-   // ==========================================
    document.addEventListener('keydown', (e) => {
        if (document.activeElement === document.getElementById('searchInput')) return;
-
-       switch (e.key) {
-           case 'ArrowUp':
-           case 'ChannelUp':
-           case 'PageUp':
-               e.preventDefault();
-               prevChannel();
-               break;
-           case 'ArrowDown':
-           case 'ChannelDown':
-           case 'PageDown':
-               e.preventDefault();
-               nextChannel();
-               break;
-           case 'ArrowLeft':
-           case 'MediaRewind':
-               e.preventDefault();
-               seekBy(-10);
-               break;
-           case 'ArrowRight':
-           case 'MediaFastForward':
-               e.preventDefault();
-               seekBy(10);
-               break;
-           case 'MediaPlayPause':
-           case ' ':
-               e.preventDefault();
-               togglePlay();
-               break;
-           case 'Escape':
-           case 'Back':
-               closeTvModal();
-               break;
-       }
+       if (e.key === 'ArrowUp' || e.key === 'ChannelUp') { e.preventDefault(); prevChannel(); }
+       else if (e.key === 'ArrowDown' || e.key === 'ChannelDown') { e.preventDefault(); nextChannel(); }
+       else if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-10); }
+       else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(10); }
+       else if (e.key === ' ' || e.key === 'MediaPlayPause') { e.preventDefault(); togglePlay(); }
+       else if (e.key === 'Escape' || e.key === 'Back') closeTvModal();
    });
-
-   if ('remote' in video) {
-       video.remote.addEventListener('connect', () => {
-           updateCastUI(true, "Smart TV");
-           if (keepLocalPlaying && video.paused) video.play().catch(() => {});
-       });
-       video.remote.addEventListener('disconnect', () => updateCastUI(false));
-   }
 
    document.getElementById('searchInput').oninput = (e) => loadChannels(e.target.value);
    document.getElementById('player-section').addEventListener('mousemove', showControlsTemp);
-   document.getElementById('player-section').addEventListener('touchstart', showControlsTemp, { passive: true });
 
    loadChannels();
-   lucide.createIcons();
+   safeIcons();
 </script>
 </body>
 </html>

@@ -506,4 +506,135 @@
            hls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30 });
            hls.loadSource(ch.url);
            hls.attachMedia(video);
-           hls.on(Hls.Events.MANIFEST
+           hls.on(Hls.Events.MANIFEST_PARSED, () => { hideStatus(); video.play().catch(() => {}); });
+           hls.on(Hls.Events.ERROR, (_, data) => {
+               if (!data.fatal) return;
+               const code = data.response?.code ? ` (HTTP ${data.response.code})` : "";
+               showError(`Error HLS en ${ch.name}: ${data.details}${code}.`, extUrl);
+           });
+       } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+           video.src = ch.url;
+           video.onloadedmetadata = () => { hideStatus(); video.play().catch(() => {}); };
+           video.onerror = () => showError(`No se pudo reproducir ${ch.name}.`, extUrl);
+       } else if (cleanUrl.endsWith(".mpd") && window.dashjs) {
+           dashPlayer = dashjs.MediaPlayer().create();
+           dashPlayer.initialize(video, ch.url, true);
+           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, hideStatus);
+           dashPlayer.on(dashjs.MediaPlayer.events.ERROR, () => showError(`Error DASH en ${ch.name}.`, extUrl));
+       } else {
+           video.src = ch.url;
+           video.oncanplay = () => { hideStatus(); video.play().catch(() => {}); };
+           video.onerror = () => showError(`No se pudo reproducir ${ch.name}.`, extUrl);
+       }
+   }
+
+   function retryCurrent() { if (currentIndex >= 0) playChannel(currentIndex); }
+   function prevChannel() { playChannel(currentIndex > 0 ? currentIndex - 1 : channels.length - 1); }
+   function nextChannel() { playChannel(currentIndex >= 0 && currentIndex < channels.length - 1 ? currentIndex + 1 : 0); }
+   function togglePlay() {
+       showTopOverlayTemporarily();
+       if (currentIndex === -1) return playChannel(0);
+       if (EMBED_TYPES.has(currentType)) {
+           if (currentType === "youtube") embedFrame.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
+           return;
+       }
+       if (video.paused) { keepLocalPlaying = true; video.play().catch(() => {}); }
+       else { keepLocalPlaying = false; clearTimeout(resumeGuardTimer); video.pause(); }
+   }
+   function seekBy(sec) {
+       showTopOverlayTemporarily();
+       if (currentType !== "native") return;
+       const sk = video.seekable;
+       if (!sk || !sk.length) return;
+       video.currentTime = Math.min(sk.end(sk.length - 1), Math.max(sk.start(0), video.currentTime + sec));
+   }
+   function setVolume(v) { video.volume = Number(v); }
+   function handleFullscreen() {
+       showTopOverlayTemporarily();
+       const el = document.getElementById("player-section");
+       if (!document.fullscreenElement && !document.webkitFullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch(() => {});
+       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch(() => {});
+   }
+
+   function setCastUi(active, name = "Smart TV") {
+       document.getElementById("castBtn").classList.toggle("casting-active", active);
+       const badge = document.getElementById("castBadge");
+       badge.classList.toggle("hidden", !active);
+       badge.classList.toggle("flex", active);
+       document.getElementById("castDeviceLabel").textContent = `Cast: ${name}`;
+   }
+
+   window["__onGCastApiAvailable"] = (ok) => {
+       if (!ok || !window.cast?.framework) return;
+       const ctx = cast.framework.CastContext.getInstance();
+       ctx.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+       ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (ev) => {
+           if (ev.sessionState === cast.framework.SessionState.SESSION_STARTED || ev.sessionState === cast.framework.SessionState.SESSION_RESUMED) {
+               castSession = ctx.getCurrentSession();
+               setCastUi(true, castSession?.getCastDevice()?.friendlyName || "Smart TV");
+               keepLocalPlaying = true;
+               if (currentIndex >= 0) loadMediaOnCast(channels[currentIndex]);
+               if (currentType === "native" && video.paused) video.play().catch(() => {});
+           } else if (ev.sessionState === cast.framework.SessionState.SESSION_ENDED) {
+               castSession = null;
+               setCastUi(false);
+           }
+       });
+   };
+
+   async function triggerCast() {
+       if (currentIndex === -1) return;
+       const ch = channels[currentIndex];
+       keepLocalPlaying = true;
+       showTopOverlayTemporarily();
+       if (currentType === "native" && video.paused) video.play().catch(() => {});
+
+       if (!EMBED_TYPES.has(currentType) && window.cast?.framework) {
+           try {
+               await cast.framework.CastContext.getInstance().requestSession();
+               if (video.paused) video.play().catch(() => {});
+               return;
+           } catch (e) { if (e === "cancel") return; }
+       }
+       if (!EMBED_TYPES.has(currentType) && "remote" in video) {
+           try {
+               await video.remote.prompt();
+               if (video.paused) video.play().catch(() => {});
+               return;
+           } catch (_) {}
+       }
+       document.getElementById("streamUrlCopy").value = getExternalUrl(ch);
+       tvModal.classList.remove("hidden"); tvModal.classList.add("flex");
+   }
+   function closeTvModal() { tvModal.classList.add("hidden"); tvModal.classList.remove("flex"); }
+   function copyStreamUrl() { const i = document.getElementById("streamUrlCopy"); i.select(); navigator.clipboard?.writeText(i.value); }
+
+   if ("remote" in video) {
+       video.remote.addEventListener("connect", () => {
+           setCastUi(true, "Smart TV");
+           if (keepLocalPlaying && video.paused) video.play().catch(() => {});
+       });
+       video.remote.addEventListener("disconnect", () => setCastUi(false));
+   }
+
+   document.addEventListener("keydown", (e) => {
+       if (!pinModal.classList.contains("hidden")) { if (e.key === "Escape") closePinModal(); return; }
+       if (!tvModal.classList.contains("hidden")) { if (e.key === "Escape") closeTvModal(); return; }
+       if (document.activeElement === document.getElementById("searchInput")) return;
+       showTopOverlayTemporarily();
+       if (e.key === "ArrowUp" || e.key === "ChannelUp") { e.preventDefault(); prevChannel(); }
+       else if (e.key === "ArrowDown" || e.key === "ChannelDown") { e.preventDefault(); nextChannel(); }
+       else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
+       else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(10); }
+       else if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); togglePlay(); }
+   });
+
+   const playerSection = document.getElementById("player-section");
+   playerSection.addEventListener("mousemove", () => showTopOverlayTemporarily());
+   playerSection.addEventListener("touchstart", () => showTopOverlayTemporarily(), { passive: true });
+   document.getElementById("searchInput").oninput = (e) => renderList(e.target.value);
+   renderList();
+   safeIcons();
+</script>
+</body>
+</html>

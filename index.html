@@ -60,7 +60,7 @@
        .video-gradient-bottom {
            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%);
        }
-       video { outline: none; object-fit: contain; }
+       video, iframe { outline: none; object-fit: contain; }
 
        /* Foco visible para control remoto de LG (webOS) y Samsung (Tizen) */
        button:focus,
@@ -127,9 +127,10 @@
            </div>
        </div>
 
-       <!-- Video / Audio -->
+       <!-- Video / Audio / Embeds -->
        <div class="flex-1 relative flex items-center justify-center bg-zinc-950">
            <video id="mainVideo" class="w-full h-full max-h-screen" playsinline crossorigin="anonymous" x-webkit-airplay="allow"></video>
+           <iframe id="embedFrame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
 
            <!-- Vista de audio para streams MP3 / AAC -->
            <div id="audioOverlay" class="hidden absolute inset-0 flex-col items-center justify-center bg-zinc-950 gap-4 pointer-events-none">
@@ -254,10 +255,9 @@
 
 <script>
    const channels = [
-    
+       
        { name: "TELEFE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a08a/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34579040_ico.png?ts=1795747458", cat: "NACIONALES" },
-       { name: "TELEFE INTERIOR", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/yb00000004pgcoaan51zn2w74bzgpszr/output.mpd", logo: "https://www.appcreator24.com/srv/imgs/seccs/34579040_ico.png?ts=1795747458", cat: "NACIONALES" },
-      { name: "EL TRECE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a07b/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647739_ico.png?ts=1795747794", cat: "NACIONALES" },
+       { name: "EL TRECE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a07b/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647739_ico.png?ts=1795747794", cat: "NACIONALES" },
        { name: "EL NUEVE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a08k/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647692_ico.png?ts=1798012039", cat: "NACIONALES" },
       { name: "AMERICA TV", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a094/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/34647720_ico.png?ts=1798012548", cat: "NACIONALES" },
         { name: "CANAL SIETE", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0ec/index.m3u8?token=miguel2026", logo: "https://www.appcreator24.com/srv/imgs/seccs/33363751_ico.png?ts=1798012747", cat: "NACIONALES" },     
@@ -362,8 +362,6 @@
        { name: "QUIERO MUSICA", url: "https://tvfuego.cdn.rcs.net.ar/HGxWMSZtXcn2A3b9zrDfUL/quieromusica_hls/playlist.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346240/iva94ooqr6f8kvptmgmr.png", cat: "Música" },
        { name: "NHK WORLD JAPAN", url: "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/530224ae7fe14c4d840b06a0299d12f2255183a4d5ef16447a48ddc0b8f204d7/v3.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/38513607_ico.png?ts=1795838126", cat: "INTERNACIONALES" },
       { name: "RADIO NACIONAL FOLKLORICA", url: "https://ice3.edge-apps.net/joy-radios/folklorica/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504959/radios/appJOY/Logo_NacionalFolklorica_ixubqd.png", cat: "Radio" },
-      { name: "RADIO MITRE", url: "https://musicsrc.cvattv.com.ar/RMIT", logo: "", cat: "Radio" },
-      { name: "CADENA 3", url: "https://27443.live.streamtheworld.com/RADIO3.mp3", logo: "", cat: "Radio" },
        { name: "RADIO POWER MAX", url: "https://joy.nx-pc.edge-apps.net/hls/mp8nj-mhh72-7apb0-81bp4.m3u8", logo: "http://res.cloudinary.com/doj39auqi/image/upload/v1684346010/b6kr0ffmk2j8e1pkswsv.png", cat: "Radio" },
        { name: "RADIO NACIONAL ROCK", url: "https://ice3.edge-apps.net/joy-radios/rocknacional/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716511459/radios/appJOY/Logo_NacionalRock_hnhjgz.png", cat: "Radio" },
        { name: "RADIO VORTERIX", url: "https://prepublish.f.qaotic.net/a08/ngrp:vorterix_video1-20057_all/Playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1714824281/radios/vorterix_jpupkx.png", cat: "Radio" },
@@ -371,26 +369,81 @@
        { name: "FM VIDA ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/fmvida/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504884/radios/appJOY/Logo_FmVida_oftcf9.png", cat: "Radio" },
        { name: "NACIONAL AM870", url: "https://ice3.edge-apps.net/joy-radios/am870/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716511414/radios/appJOY/Logo_AM870_kyslsa.png", cat: "Radio" },
        { name: "RADIO NACIONAL CLASICA", url: "https://ice3.edge-apps.net/joy-radios/clasica/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1716504906/radios/appJOY/Logo_NacionalClasica_urqkxf.png", cat: "Radio" },
-       { name: "FM PLUS ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/frecuencia_plus/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1714824501/radios/logo_fmplus_br21jy.png", cat: "Radio" }   
+       { name: "FM PLUS ROSARIO", url: "https://ice3.edge-apps.net/joy-radios/frecuencia_plus/playlist.m3u8", logo: "https://res.cloudinary.com/doj39auqi/image/upload/v1714824501/radios/logo_fmplus_br21jy.png", cat: "Radio" }
+      { name: "YOUTUBE CANAL QUIERO MUSICA (POR ID)", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "https://www.gstatic.com/youtube/img/branding/youtubelogo/svg/youtubelogo.svg", cat: "YouTube" },
+       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "https://static.twitchcdn.net/assets/favicon-32-e29e246c157142c94346.png", cat: "Twitch" },
+       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "https://kick.com/favicon.ico", cat: "Kick" },
+       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "https://static1.dmcdn.net/images/favicons/favicon-32x32.png", cat: "Dailymotion" },
+       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "https://f.vimeocdn.com/images_v6/favicon.ico", cat: "Vimeo" },
+       { name: "FACEBOOK VIDEO", type: "facebook", url: "https://www.facebook.com/facebook/videos/10153231379946729/", logo: "https://static.xx.fbcdn.net/rsrc.php/yT/r/aGT3gskzWBf.ico", cat: "Facebook" },
+       { name: "OK.RU VIDEO", type: "ok", okId: "1234567890", logo: "https://ok.ru/favicon.ico", cat: "OK.ru" }
    ];
 
+   const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo", "facebook", "ok"]);
+
    const video = document.getElementById('mainVideo');
+   const embedFrame = document.getElementById('embedFrame');
    let hls = null;
    let dashPlayer = null;
    let currentChannel = null;
    let currentIndex = -1;
+   let currentFormat = "native";
+   let ytIsPaused = false;
    let castSession = null;
    let keepLocalPlaying = true;
    let resumeTimer = null;
    let uiTimer = null;
 
-   // ==========================================
-   // DETECCIÓN DE FORMATO (m3u8, mpd, mp4, mp3, aac)
-   // ==========================================
-   function detectFormat(url) {
-       const clean = (url || "").split("?")[0].split("#")[0].toLowerCase();
-       if (clean.endsWith(".m3u8") || url.toLowerCase().includes(".m3u8")) return "m3u8";
-       if (clean.endsWith(".mpd") || url.toLowerCase().includes(".mpd")) return "mpd";
+   function extractYouTubeChannelId(ch) {
+       if (ch.channelId) return ch.channelId.trim();
+       const m = (ch.url || "").match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)/i);
+       return m ? m[1] : "";
+   }
+
+   function extractTwitchChannel(ch) {
+       if (ch.twitchChannel) return ch.twitchChannel.trim().toLowerCase();
+       const m = (ch.url || "").match(/twitch\.tv\/([A-Za-z0-9_]+)/i);
+       return m ? m[1].toLowerCase() : "";
+   }
+
+   function extractKickChannel(ch) {
+       if (ch.kickChannel) return ch.kickChannel.trim().toLowerCase();
+       const m = (ch.url || "").match(/kick\.com\/([A-Za-z0-9_-]+)/i);
+       return m ? m[1].toLowerCase() : "";
+   }
+
+   function extractDailymotionId(ch) {
+       if (ch.dailymotionId) return ch.dailymotionId.trim();
+       const m = (ch.url || "").match(/dailymotion\.com\/video\/([A-Za-z0-9]+)/i);
+       return m ? m[1] : "";
+   }
+
+   function extractVimeoId(ch) {
+       if (ch.vimeoId) return ch.vimeoId.trim();
+       const m = (ch.url || "").match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+       return m ? m[1] : "";
+   }
+
+   function extractOkId(ch) {
+       if (ch.okId) return ch.okId.trim();
+       const m = (ch.url || "").match(/ok\.ru\/(?:video|videoembed)\/(\d+)/i);
+       return m ? m[1] : "";
+   }
+
+   function detectFormat(ch) {
+       if (ch.type && EMBED_TYPES.has(ch.type)) return ch.type;
+       const url = (ch.url || "").toLowerCase();
+       if (url.includes("youtube.com/channel/") || extractYouTubeChannelId(ch)) return "youtube";
+       if (url.includes("twitch.tv/")) return "twitch";
+       if (url.includes("kick.com/")) return "kick";
+       if (url.includes("dailymotion.com/")) return "dailymotion";
+       if (url.includes("vimeo.com/")) return "vimeo";
+       if (url.includes("facebook.com/")) return "facebook";
+       if (url.includes("ok.ru/")) return "ok";
+
+       const clean = url.split("?")[0].split("#")[0];
+       if (clean.endsWith(".m3u8") || url.includes(".m3u8")) return "m3u8";
+       if (clean.endsWith(".mpd") || url.includes(".mpd")) return "mpd";
        if (clean.endsWith(".mp4")) return "mp4";
        if (clean.endsWith(".mp3")) return "mp3";
        if (clean.endsWith(".aac")) return "aac";
@@ -419,6 +472,12 @@
        }
        video.removeAttribute("src");
        video.load();
+       embedFrame.src = "about:blank";
+   }
+
+   function sendYouTubeCommand(func, args = []) {
+       if (currentFormat !== "youtube" || !embedFrame.contentWindow) return;
+       embedFrame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
    }
 
    // ==========================================
@@ -504,6 +563,16 @@
            showToast("Primero seleccioná un canal.");
            return;
        }
+       if (currentFormat === "youtube") {
+           sendYouTubeCommand("seekTo", [seconds, false]);
+           showToast(seconds < 0 ? `Retrocedido ${Math.abs(seconds)}s` : `Avanzado ${seconds}s`, 1500);
+           showControlsTemp();
+           return;
+       }
+       if (EMBED_TYPES.has(currentFormat)) {
+           showToast("Este reproductor externo no permite saltar desde aquí.");
+           return;
+       }
        const seekable = video.seekable;
        if (!seekable || seekable.length === 0) {
            showToast("Señal en vivo sin buffer para retroceder/avanzar.");
@@ -548,8 +617,12 @@
    };
 
    function loadMediaOnCast(ch) {
-       if (!castSession || !window.chrome?.cast?.media) return;
-       const fmt = detectFormat(ch.url);
+       if (!castSession || !window.chrome?.cast?.media || !ch.url) return;
+       const fmt = detectFormat(ch);
+       if (EMBED_TYPES.has(fmt)) {
+           showToast("Para plataformas externas en TV usá Transmitir pestaña o app nativa.");
+           return;
+       }
        const mimeType = getMimeType(fmt);
        const mediaInfo = new chrome.cast.media.MediaInfo(ch.url, mimeType);
        mediaInfo.streamType = (fmt === "mp4" || fmt === "mp3")
@@ -587,15 +660,27 @@
        }
    }
 
+   function getShareableUrl(ch, fmt) {
+       if (ch.url) return ch.url;
+       if (fmt === "youtube") return `https://www.youtube.com/channel/${extractYouTubeChannelId(ch)}/live`;
+       if (fmt === "twitch") return `https://www.twitch.tv/${extractTwitchChannel(ch)}`;
+       if (fmt === "kick") return `https://kick.com/${extractKickChannel(ch)}`;
+       if (fmt === "dailymotion") return `https://www.dailymotion.com/video/${extractDailymotionId(ch)}`;
+       if (fmt === "vimeo") return `https://vimeo.com/${extractVimeoId(ch)}`;
+       if (fmt === "ok") return `https://ok.ru/video/${extractOkId(ch)}`;
+       return "";
+   }
+
    async function triggerCast() {
        if (!currentChannel) {
            showToast("Primero seleccioná un canal para transmitir.");
            return;
        }
        keepLocalPlaying = true;
-       if (video.paused) video.play().catch(() => {});
+       const isEmbed = EMBED_TYPES.has(currentFormat);
+       if (!isEmbed && video.paused) video.play().catch(() => {});
 
-       if (window.cast && cast.framework) {
+       if (!isEmbed && window.cast && cast.framework) {
            try {
                await cast.framework.CastContext.getInstance().requestSession();
                if (keepLocalPlaying && video.paused) video.play().catch(() => {});
@@ -605,7 +690,7 @@
            }
        }
 
-       if ('remote' in video) {
+       if (!isEmbed && 'remote' in video) {
            try {
                await video.remote.prompt();
                if (keepLocalPlaying && video.paused) video.play().catch(() => {});
@@ -613,12 +698,7 @@
            } catch (_) {}
        }
 
-       if (window.WebKitPlaybackTargetAvailabilityEvent && video.webkitShowPlaybackTargetPicker) {
-           video.webkitShowPlaybackTargetPicker();
-           return;
-       }
-
-       document.getElementById('streamUrlCopy').value = currentChannel.url;
+       document.getElementById('streamUrlCopy').value = getShareableUrl(currentChannel, currentFormat);
        const modal = document.getElementById('tvModal');
        modal.classList.remove('hidden');
        modal.classList.add('flex');
@@ -669,10 +749,47 @@
        });
    }
 
+   function buildEmbedUrl(ch, fmt) {
+       const parentHost = window.location.hostname || "localhost";
+       if (fmt === "youtube") {
+           const ytChannelId = extractYouTubeChannelId(ch);
+           if (!ytChannelId || ytChannelId === "UC...") return "";
+           const origin = (window.location.origin && window.location.origin.startsWith("http"))
+               ? `&origin=${encodeURIComponent(window.location.origin)}`
+               : "";
+           return `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(ytChannelId)}&autoplay=1&enablejsapi=1&rel=0${origin}`;
+       }
+       if (fmt === "twitch") {
+           const twChannel = extractTwitchChannel(ch);
+           return twChannel ? `https://player.twitch.tv/?channel=${encodeURIComponent(twChannel)}&parent=${encodeURIComponent(parentHost)}&autoplay=true` : "";
+       }
+       if (fmt === "kick") {
+           const kickChannel = extractKickChannel(ch);
+           return kickChannel ? `https://player.kick.com/${encodeURIComponent(kickChannel)}` : "";
+       }
+       if (fmt === "dailymotion") {
+           const dmId = extractDailymotionId(ch);
+           return dmId ? `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(dmId)}` : "";
+       }
+       if (fmt === "vimeo") {
+           const vId = extractVimeoId(ch);
+           return vId ? `https://player.vimeo.com/video/${encodeURIComponent(vId)}?autoplay=1` : "";
+       }
+       if (fmt === "facebook") {
+           return ch.url ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(ch.url)}&show_text=false&autoplay=true` : "";
+       }
+       if (fmt === "ok") {
+           const okId = extractOkId(ch);
+           return okId ? `https://ok.ru/videoembed/${encodeURIComponent(okId)}?autoplay=1` : "";
+       }
+       return "";
+   }
+
    function playSource(ch, realIndex = -1) {
        currentChannel = ch;
        currentIndex = realIndex >= 0 ? realIndex : channels.findIndex(c => c.name === ch.name);
        keepLocalPlaying = true;
+       ytIsPaused = false;
 
        document.querySelectorAll('#channelList > div').forEach((el) => {
            const chName = el.querySelector('p')?.textContent;
@@ -690,7 +807,8 @@
            logo.style.display = 'none';
        }
 
-       const fmt = detectFormat(ch.url);
+       const fmt = detectFormat(ch);
+       currentFormat = fmt;
        const isAudioOnly = (fmt === "mp3" || fmt === "aac");
        const audioOverlay = document.getElementById('audioOverlay');
        if (isAudioOnly) {
@@ -708,6 +826,24 @@
 
        document.getElementById('loader').classList.remove('hidden');
        destroyPlayers();
+
+       if (EMBED_TYPES.has(fmt)) {
+           const embedUrl = buildEmbedUrl(ch, fmt);
+           if (!embedUrl) {
+               document.getElementById('loader').classList.add('hidden');
+               showToast(`Completá el ID o canal de ${fmt.toUpperCase()}.`);
+               return;
+           }
+           video.classList.add('hidden');
+           embedFrame.classList.remove('hidden');
+           embedFrame.src = embedUrl;
+           setPlayIcon(true);
+           setTimeout(() => document.getElementById('loader').classList.add('hidden'), 900);
+           return;
+       }
+
+       embedFrame.classList.add('hidden');
+       video.classList.remove('hidden');
 
        if (fmt === "m3u8" && Hls.isSupported()) {
            hls = new Hls({ enableWorker: true, lowLatencyMode: true });
@@ -768,6 +904,23 @@
            playSource(channels[0], 0);
            return;
        }
+       if (currentFormat === "youtube") {
+           if (ytIsPaused) {
+               sendYouTubeCommand("playVideo");
+               ytIsPaused = false;
+               setPlayIcon(true);
+           } else {
+               sendYouTubeCommand("pauseVideo");
+               ytIsPaused = true;
+               setPlayIcon(false);
+           }
+           showControlsTemp();
+           return;
+       }
+       if (EMBED_TYPES.has(currentFormat)) {
+           showToast("Usá el control de pausa dentro del reproductor externo.");
+           return;
+       }
        if (video.paused) {
            keepLocalPlaying = true;
            video.play().catch(() => {});
@@ -780,7 +933,11 @@
    }
 
    function setVolume(v) {
-       video.volume = Number(v);
+       const vol = Number(v);
+       video.volume = vol;
+       if (currentFormat === "youtube") {
+           sendYouTubeCommand("setVolume", [Math.round(vol * 100)]);
+       }
    }
 
    // ==========================================

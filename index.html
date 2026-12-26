@@ -14,55 +14,69 @@
        * { box-sizing: border-box; }
        body {
            font-family: 'Onest', sans-serif;
-           background: radial-gradient(circle at 75% 15%, rgba(37, 99, 235, 0.14), transparent 45%), #05070d;
+           background: radial-gradient(circle at 75% 15%, rgba(37, 99, 235, 0.16), transparent 45%), #05070d;
            color: #fff;
            margin: 0;
            overflow: hidden;
            height: 100dvh;
        }
-       .app-grid {
-           display: grid;
-           grid-template-columns: 340px minmax(0, 1fr);
-           grid-template-areas: "nav main";
+       .app-shell {
+           display: flex;
            height: 100dvh;
            width: 100vw;
+           overflow: hidden;
        }
-       .app-grid.hide-sidebar {
-           grid-template-columns: 0px minmax(0, 1fr);
+       #sidebar {
+           width: 340px;
+           min-width: 340px;
+           height: 100%;
+           transition: width 0.22s ease, min-width 0.22s ease, opacity 0.2s ease;
        }
-       .app-grid.hide-sidebar #sidebar {
+       .app-shell.hide-sidebar #sidebar {
            width: 0;
            min-width: 0;
-           padding: 0;
-           border: 0;
            opacity: 0;
+           overflow: hidden;
+           border: 0;
            pointer-events: none;
        }
        @media (max-width: 1024px) {
-           .app-grid {
-               grid-template-columns: minmax(0, 1fr);
-               grid-template-rows: 42dvh 58dvh;
-               grid-template-areas: "main" "nav";
+           .app-shell {
+               flex-direction: column-reverse;
            }
-           .app-grid.hide-sidebar {
-               grid-template-rows: 100dvh 0px;
+           #sidebar {
+               width: 100%;
+               min-width: 0;
+               height: 54dvh;
+           }
+           .app-shell.hide-sidebar #sidebar {
+               height: 0;
+               width: 100%;
            }
        }
-       #sidebar { grid-area: nav; min-height: 0; }
-       #player-section { grid-area: main; min-height: 0; position: relative; background: #000; }
-       #player-section:fullscreen, #player-section:-webkit-full-screen { width: 100vw; height: 100vh; }
+       #player-section {
+           flex: 1 1 auto;
+           min-width: 0;
+           min-height: 0;
+           position: relative;
+           background: #000;
+       }
+       #player-section:fullscreen, #player-section:-webkit-full-screen {
+           width: 100vw;
+           height: 100vh;
+       }
        .active-channel {
-           background: linear-gradient(90deg, rgba(59, 130, 246, 0.34) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
-           border-left: 4px solid #60a5fa !important;
-           box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.22);
+           background: linear-gradient(90deg, rgba(59, 130, 246, 0.36) 0%, rgba(15, 23, 42, 0.95) 100%) !important;
+           border-color: rgba(96, 165, 250, 0.7) !important;
+           box-shadow: inset 3px 0 0 #60a5fa;
        }
        .custom-scroll::-webkit-scrollbar { width: 6px; }
        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(96, 165, 250, 0.7); border-radius: 999px; }
        .glass-bar {
-           background: rgba(9, 14, 28, 0.84);
+           background: rgba(9, 14, 28, 0.88);
            backdrop-filter: blur(18px) saturate(145%);
            -webkit-backdrop-filter: blur(18px) saturate(145%);
-           border: 1px solid rgba(255, 255, 255, 0.14);
+           border: 1px solid rgba(255, 255, 255, 0.16);
        }
        .hud-layer {
            transition: opacity 0.25s ease, transform 0.25s ease;
@@ -71,12 +85,8 @@
            opacity: 0 !important;
            pointer-events: none !important;
        }
-       #topOverlayBar.hud-hidden {
-           transform: translateY(-10px);
-       }
-       #bottomHudBar.hud-hidden {
-           transform: translateY(10px);
-       }
+       #topOverlayBar.hud-hidden { transform: translateY(-10px); }
+       #bottomHudBar.hud-hidden { transform: translateY(10px); }
        .casting-active {
            background: #2563eb !important;
            border-color: #93c5fd !important;
@@ -89,27 +99,28 @@
    </style>
 </head>
 <body>
-<div id="appGrid" class="app-grid">
-   <!-- GRILLA / LISTA DE CANALES -->
-   <aside id="sidebar" class="bg-[#080c15]/95 border-r border-white/10 flex flex-col overflow-hidden z-20">
-       <div class="p-4 space-y-3 shrink-0 border-b border-white/10">
+<div id="appShell" class="app-shell">
+   <!-- LISTA DE CANALES -->
+   <aside id="sidebar" class="bg-[#080c15] border-r border-white/10 flex flex-col shrink-0 z-20">
+       <div class="p-3.5 space-y-2.5 shrink-0 border-b border-white/10">
            <div class="flex items-center justify-between gap-2">
                <div class="flex items-center gap-2.5">
                    <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-lg shadow-blue-600/25">
                        <i data-lucide="tv-2" class="w-5 h-5"></i>
                    </div>
                    <div>
-                       <h1 class="text-lg font-black italic uppercase leading-none tracking-tight">MARCONI <span class="text-blue-400">TV</span></h1>
+                       <h1 class="text-base font-black italic uppercase leading-none tracking-tight">MARCONI <span class="text-blue-400">TV</span></h1>
+                       <span id="channelCount" class="text-[10px] text-zinc-400 font-semibold">0 canales</span>
                    </div>
                </div>
                <button type="button" onclick="toggleSidebar()" title="Ocultar lista" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl transition">
                    <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                </button>
            </div>
-           <input id="searchInput" type="text" placeholder="Buscar canal..."
-                  class="w-full bg-white/[0.05] border border-white/10 rounded-xl py-2 px-3.5 text-sm focus:outline-none focus:border-blue-400/60">
+           <input id="searchInput" type="text" placeholder="Buscar canal o categoría..."
+                  class="w-full bg-white/[0.06] border border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:border-blue-400/60">
        </div>
-       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll p-2.5 grid grid-cols-2 lg:grid-cols-1 gap-1.5 content-start"></div>
+       <div id="channelList" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-2.5 space-y-1.5"></div>
    </aside>
 
    <!-- REPRODUCTOR -->
@@ -120,7 +131,7 @@
                <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0 transition">
                    <i data-lucide="menu" class="w-4 h-4"></i>
                </button>
-               <div id="headerLogoWrap" class="w-11 h-11 md:w-14 md:h-14 bg-white rounded-xl p-1 flex items-center justify-center shrink-0 hidden shadow-md">
+               <div id="headerLogoWrap" class="w-11 h-11 md:w-12 md:h-12 bg-white rounded-xl p-1 flex items-center justify-center shrink-0 hidden shadow-md">
                    <img id="currentLogo" src="" alt="" class="max-w-full max-h-full object-contain">
                </div>
                <div class="min-w-0">
@@ -128,13 +139,13 @@
                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                        <span id="currentCat" class="text-blue-300 text-[10px] font-bold uppercase tracking-widest">LISTO</span>
                    </div>
-                   <h2 id="playerTitle" class="text-base md:text-2xl font-black uppercase truncate leading-tight">Selecciona un canal</h2>
+                   <h2 id="playerTitle" class="text-base md:text-xl font-black uppercase truncate leading-tight">Selecciona un canal</h2>
                </div>
            </div>
 
            <div class="flex items-start gap-2 shrink-0 pointer-events-auto">
                <a id="headerExternalBtn" href="#" target="_blank" rel="noopener"
-                  class="hidden glass-bar hover:bg-white/15 rounded-2xl px-3 py-2 text-xs font-bold uppercase flex items-center gap-1.5 shadow-2xl">
+                  class="hidden glass-bar hover:bg-white/15 rounded-2xl px-3.5 py-2.5 text-xs font-bold uppercase flex items-center gap-1.5 shadow-2xl">
                    <i data-lucide="external-link" class="w-4 h-4"></i>
                    <span>Abrir</span>
                </a>
@@ -170,31 +181,31 @@
 
        <!-- MENÚ INFERIOR (SOLO CANALES NATIVOS) -->
        <div id="bottomHudBar" class="hud-layer absolute bottom-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none">
-           <div class="glass-bar rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap pointer-events-auto shadow-2xl">
-               <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
-                   <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
+           <div class="glass-bar rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap pointer-events-auto shadow-2xl">
+               <div class="flex items-center gap-2 flex-wrap">
+                   <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
                        <i data-lucide="skip-back" class="w-4 h-4"></i>
-                       <span class="hidden xl:inline">Anterior</span>
+                       <span>Anterior</span>
                    </button>
-                   <button type="button" onclick="seekBy(-10)" title="Retroceder 10s" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold transition">
+                   <button type="button" onclick="seekBy(-10)" title="Retroceder 10s" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold transition">
                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                        <span>-10s</span>
                    </button>
-                   <button type="button" onclick="togglePlay()" title="PLAY / PAUSA" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-black shadow-lg shadow-blue-600/30 transition">
+                   <button type="button" onclick="togglePlay()" title="PLAY / PAUSA" class="bg-blue-600 hover:bg-blue-500 px-5 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black shadow-lg shadow-blue-600/35 transition">
                        <span id="playBtnWrap"><i data-lucide="play" class="w-4 h-4 fill-white"></i></span>
                        <span id="playLabel">PLAY</span>
                    </button>
-                   <button type="button" onclick="seekBy(10)" title="Avanzar 10s" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold transition">
+                   <button type="button" onclick="seekBy(10)" title="Avanzar 10s" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold transition">
                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                        <span>+10s</span>
                    </button>
-                   <button type="button" onclick="nextChannel()" title="Canal siguiente" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
+                   <button type="button" onclick="nextChannel()" title="Canal siguiente" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
+                       <span>Siguiente</span>
                        <i data-lucide="skip-forward" class="w-4 h-4"></i>
-                       <span class="hidden xl:inline">Siguiente</span>
                    </button>
-                   <div class="hidden sm:flex items-center gap-2 ml-1 bg-white/5 px-3 py-2 rounded-xl border border-white/10">
-                       <i data-lucide="volume-2" class="w-4 h-4 text-zinc-300"></i>
-                       <input type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-20 accent-blue-500">
+                   <div class="hidden sm:flex items-center gap-2 bg-white/[0.07] px-3.5 py-2 rounded-xl border border-white/10">
+                       <i data-lucide="volume-2" class="w-4 h-4 text-blue-300"></i>
+                       <input type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-24 accent-blue-500">
                    </div>
                </div>
 
@@ -206,9 +217,9 @@
                        </svg>
                        <span>Cast</span>
                    </button>
-                   <button type="button" onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 transition">
+                   <button type="button" onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 transition">
                        <i data-lucide="maximize" class="w-4 h-4"></i>
-                       <span class="hidden md:inline">PANTALLA COMPLETA</span>
+                       <span>Pantalla completa</span>
                    </button>
                </div>
            </div>
@@ -216,82 +227,4 @@
    </main>
 </div>
 
-<!-- MODAL PIN -->
-<div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4">
-   <form id="pinForm" class="glass-bar rounded-2xl max-w-sm w-full p-5 space-y-4">
-       <div>
-           <p class="text-[11px] font-bold uppercase text-amber-400">Canal protegido</p>
-           <h3 id="pinChannelName" class="text-lg font-black uppercase truncate">Canal</h3>
-       </div>
-       <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Contraseña..."
-              class="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm">
-       <p id="pinError" class="hidden text-xs text-rose-400 font-semibold">Contraseña incorrecta.</p>
-       <div class="flex gap-2">
-           <button type="button" onclick="closePinModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cancelar</button>
-           <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded-xl text-xs font-black">Desbloquear</button>
-       </div>
-   </form>
-</div>
-
-<!-- MODAL TV -->
-<div id="tvModal" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4">
-   <div class="glass-bar rounded-2xl max-w-md w-full p-5 space-y-4">
-       <div class="flex items-center justify-between">
-           <h3 class="font-black text-sm uppercase">Smart TV (LG / Samsung)</h3>
-           <button type="button" onclick="closeTvModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-       </div>
-       <p class="text-xs text-zinc-300">La emisión local sigue activa. Usá <strong>Smart View</strong> (Samsung), <strong>Screen Share</strong> (LG) o copiá el enlace directo:</p>
-       <div class="flex gap-2">
-           <input id="streamUrlCopy" type="text" readonly class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono">
-           <button type="button" onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-xl text-xs font-bold shrink-0">Copiar</button>
-       </div>
-       <button type="button" onclick="closeTvModal()" class="w-full bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cerrar</button>
-   </div>
-</div>
-
-<script>
-   const channels = [
-       { name: "NET TV", url: "https://unlimited1-buenosaires.dps.live/nettv/nettv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/8021288_ico.png?ts=1798273158", cat: "HLS" },
-       { name: "ALPHA TV", url: "https://redirector.rudo.video/hls-video/c54ac2799874375c81c1672abb700870537c5223/bravo/bravo.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33869956_ico.png?ts=1798273196", cat: "HLS" },
-       { name: "TN", url: "https://live-01-01-tn.vodgc.net/TN_DAI_Beta/index.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33373914_ico.png?ts=1798273294", cat: "HLS" },
-       { name: "C5N", type: "youtube", channelId: "UCFgk2Q2mVO1BklRQhSv6p0w", logo: "https://www.appcreator24.com/srv/imgs/seccs/34145518_ico.png?ts=1798273474", cat: "YouTube" },
-       { name: "CANAL 4 SANTA MARÍA", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0e1/index.m3u8?token=miguel2026", logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfAWtwo7AZuwm4NenJo74BhVyeZQ9r41k2jkkK4KbC0A&s=10", cat: "HLS", pin: "1234" },
-       { name: "QUIERO MUSICA", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "https://www.appcreator24.com/srv/imgs/seccs/36969692_ico.png?ts=1798275619", cat: "YouTube" },
-       { name: "FM VIDA", type: "youtube", channelId: "UCAFrs1tFvZB0WclEiU03DnA", logo: "https://www.appcreator24.com/srv/imgs/seccs/34954140_ico.png?ts=1798275513", cat: "YouTube" },
-       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "", cat: "Twitch" },
-       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "", cat: "Kick" },
-       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "", cat: "Dailymotion" },
-       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "", cat: "Vimeo" }
-   ];
-
-   const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo"]);
-   const playerSection = document.getElementById("player-section");
-   const video = document.getElementById("mainVideo");
-   const embedFrame = document.getElementById("embedFrame");
-   const topOverlayBar = document.getElementById("topOverlayBar");
-   const bottomHudBar = document.getElementById("bottomHudBar");
-   const headerExternalBtn = document.getElementById("headerExternalBtn");
-   const statusOverlay = document.getElementById("statusOverlay");
-   const statusSpinner = document.getElementById("statusSpinner");
-   const statusText = document.getElementById("statusText");
-   const statusActions = document.getElementById("statusActions");
-   const statusExternalLink = document.getElementById("statusExternalLink");
-   const headerLogoWrap = document.getElementById("headerLogoWrap");
-   const currentLogo = document.getElementById("currentLogo");
-   const pinModal = document.getElementById("pinModal");
-   const pinForm = document.getElementById("pinForm");
-   const pinInput = document.getElementById("pinInput");
-   const pinError = document.getElementById("pinError");
-   const tvModal = document.getElementById("tvModal");
-
-   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native";
-   let pendingChannel = null, castSession = null, keepLocalPlaying = true, resumeGuardTimer = null, hudHideTimer = null;
-   const unlockedKeys = new Set();
-
-   const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
-   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
-   const isExternalType = (type) => EMBED_TYPES.has(type);
-   const safeIcons = () => { try { lucide.createIcons(); } catch (_) {} };
-   const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-
-   function syncBottomMenuByType(type) {
+<!-- MODAL

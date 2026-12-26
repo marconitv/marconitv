@@ -10,172 +10,197 @@
    <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
    <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
    <style>
-       @import url('https://fonts.googleapis.com/css2?family=Onest:wght@300;400;600;700;900&display=swap');
-       :root {
-           --surface-2026: rgba(12, 16, 28, 0.78);
-           --border-2026: rgba(255, 255, 255, 0.14);
+       @import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;900&display=swap');
+       * { box-sizing: border-box; }
+       body {
+           font-family: 'Onest', sans-serif;
+           background: #05070d;
+           color: #fff;
+           margin: 0;
+           overflow: hidden;
+           height: 100dvh;
        }
-       body { font-family: 'Onest', sans-serif; background: #05070d; color: #fff; margin: 0; overflow: hidden; height: 100dvh; }
-       .grid-container { display: grid; grid-template-areas: "nav main"; grid-template-columns: 350px 1fr; height: 100dvh; }
-       .grid-container.sidebar-collapsed { grid-template-columns: 0px 1fr; }
-       .grid-container.sidebar-collapsed #sidebar { width: 0; min-width: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+       .app-grid {
+           display: grid;
+           grid-template-columns: 330px 1fr;
+           grid-template-areas: "nav main";
+           height: 100dvh;
+       }
+       .app-grid.hide-sidebar {
+           grid-template-columns: 0px 1fr;
+       }
+       .app-grid.hide-sidebar #sidebar {
+           width: 0;
+           min-width: 0;
+           overflow: hidden;
+           border: 0;
+           opacity: 0;
+           pointer-events: none;
+       }
        @media (max-width: 1024px) {
-           .grid-container { grid-template-areas: "main" "nav"; grid-template-columns: 1fr; grid-template-rows: 42dvh 58dvh; }
-           .grid-container.sidebar-collapsed { grid-template-rows: 100dvh 0px; }
+           .app-grid {
+               grid-template-columns: 1fr;
+               grid-template-rows: 46dvh 54dvh;
+               grid-template-areas: "main" "nav";
+           }
+           .app-grid.hide-sidebar {
+               grid-template-rows: 100dvh 0px;
+           }
        }
-       #player-section:fullscreen, #player-section:-webkit-full-screen { width: 100vw; height: 100vh; background: #000; }
-       #sidebar { grid-area: nav; min-height: 0; transition: width 0.2s ease, opacity 0.2s ease; }
-       #player-section { grid-area: main; min-height: 0; }
+       #sidebar { grid-area: nav; min-height: 0; }
+       #player-section { grid-area: main; min-height: 0; display: flex; flex-direction: column; background: #000; }
+       .active-channel {
+           background: linear-gradient(90deg, #1d4ed8 0%, #0f172a 100%) !important;
+           border-left: 4px solid #60a5fa !important;
+       }
        .custom-scroll::-webkit-scrollbar { width: 6px; }
-       .custom-scroll::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.65); border-radius: 999px; }
-       .active-channel { background: linear-gradient(90deg, rgba(37, 99, 235, 0.35) 0%, rgba(15, 23, 42, 0.9) 100%) !important; border-left: 4px solid #3b82f6 !important; }
-       .glass-2026 { background: var(--surface-2026); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); border: 1px solid var(--border-2026); }
-       .overlay-top { background: linear-gradient(to bottom, rgba(5, 7, 13, 0.92) 0%, rgba(5, 7, 13, 0.45) 55%, transparent 100%); }
-       .overlay-bottom { background: linear-gradient(to top, rgba(5, 7, 13, 0.94) 0%, rgba(5, 7, 13, 0.55) 60%, transparent 100%); }
-       video, iframe { outline: none; object-fit: contain; }
-       button:focus, [tabindex="0"]:focus, input:focus { outline: 2px solid #60a5fa !important; outline-offset: 2px; }
-       .casting-active { background: #2563eb !important; border-color: #93c5fd !important; box-shadow: 0 0 22px rgba(59, 130, 246, 0.65); }
+       .custom-scroll::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 999px; }
+       button:focus, [tabindex="0"]:focus, input:focus {
+           outline: 2px solid #60a5fa !important;
+           outline-offset: 2px;
+       }
+       .casting-active {
+           background: #2563eb !important;
+           border-color: #93c5fd !important;
+       }
    </style>
 </head>
 <body>
-<div id="appGrid" class="grid-container">
+<div id="appGrid" class="app-grid">
+   <!-- LISTA DE CANALES -->
    <aside id="sidebar" class="bg-[#090c14] border-r border-white/10 flex flex-col overflow-hidden">
-       <div class="p-5 space-y-4 shrink-0">
+       <div class="p-4 space-y-3 shrink-0 border-b border-white/10">
            <div class="flex items-center justify-between gap-2">
-               <div class="flex items-center gap-3">
-                   <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-lg shadow-blue-600/25">
-                       <i data-lucide="tv-2" class="w-5 h-5 text-white"></i>
+               <div class="flex items-center gap-2.5">
+                   <div class="bg-blue-600 p-2 rounded-xl">
+                       <i data-lucide="tv-2" class="w-5 h-5"></i>
                    </div>
                    <div>
-                       <h1 class="text-xl font-black italic uppercase tracking-tight leading-none">MARCONI <span class="text-blue-400">TV</span></h1>
-                       <span class="text-[10px] font-bold tracking-[0.22em] text-zinc-400 uppercase">Edition 2026</span>
+                       <h1 class="text-lg font-black italic uppercase leading-none">MARCONI <span class="text-blue-400">TV</span></h1>
+                       <span class="text-[10px] text-zinc-400 font-bold tracking-widest uppercase">Edition 2026</span>
                    </div>
                </div>
-               <button type="button" onclick="toggleSidebar()" title="Ocultar lista" class="bg-white/5 hover:bg-white/15 p-2 rounded-xl border border-white/10">
+               <button type="button" onclick="toggleSidebar()" title="Ocultar lista" class="bg-white/5 hover:bg-white/15 p-2 rounded-xl">
                    <i data-lucide="panel-left-close" class="w-4 h-4"></i>
                </button>
            </div>
-           <input id="searchInput" type="text" placeholder="Buscar canal o plataforma..."
-                  class="w-full bg-white/[0.04] border border-white/10 rounded-2xl py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+           <input id="searchInput" type="text" placeholder="Buscar canal..."
+                  class="w-full bg-white/5 border border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none">
        </div>
-       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll px-3 pb-10 space-y-1"></div>
+       <div id="channelList" class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-1"></div>
    </aside>
 
-   <main id="player-section" class="relative group bg-black flex flex-col overflow-hidden">
-       <div class="overlay-bar overlay-top absolute top-0 left-0 w-full z-20 p-4 md:p-7 transition-opacity duration-300 pointer-events-none">
-           <div class="flex items-start justify-between gap-4">
-               <div class="flex items-center gap-3 md:gap-5 min-w-0 glass-2026 px-3.5 py-2.5 md:px-5 md:py-3 rounded-2xl shadow-2xl pointer-events-auto">
-                   <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0">
-                       <i data-lucide="menu" class="w-4 h-4"></i>
-                   </button>
-                   <div id="headerLogoWrap" class="w-11 h-11 md:w-16 md:h-16 bg-white rounded-xl p-1.5 flex items-center justify-center shrink-0 shadow-md hidden">
-                       <img id="currentLogo" src="" alt="" class="max-w-full max-h-full object-contain">
-                   </div>
-                   <div class="min-w-0">
-                       <div class="flex items-center gap-2">
-                           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                           <span id="currentCat" class="text-blue-300 text-[10px] md:text-xs font-bold uppercase tracking-[0.2em]">SINTONIZANDO</span>
-                       </div>
-                       <h2 id="playerTitle" class="text-lg md:text-3xl lg:text-4xl font-black uppercase truncate leading-tight">Selecciona un canal</h2>
-                   </div>
+   <!-- REPRODUCTOR -->
+   <main id="player-section">
+       <!-- HEADER SUPERIOR (sobre el reproductor, sin tapar el video) -->
+       <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#0b101d] border-b border-white/10 shrink-0">
+           <div class="flex items-center gap-3 min-w-0">
+               <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0">
+                   <i data-lucide="menu" class="w-4 h-4"></i>
+               </button>
+               <div id="headerLogoWrap" class="w-10 h-10 bg-white rounded-lg p-1 flex items-center justify-center shrink-0 hidden">
+                   <img id="currentLogo" src="" alt="" class="max-w-full max-h-full object-contain">
                </div>
+               <div class="min-w-0">
+                   <span id="currentCat" class="text-blue-400 text-[10px] font-bold uppercase tracking-widest block leading-none">LISTO</span>
+                   <h2 id="playerTitle" class="text-base md:text-xl font-black uppercase truncate">Selecciona un canal</h2>
+               </div>
+           </div>
+           <div class="text-right shrink-0 bg-black/50 border border-white/10 px-3 py-1.5 rounded-xl">
+               <div id="arClock" class="text-sm md:text-base font-black tabular-nums leading-none">00:00:00</div>
+               <div id="arDate" class="text-[9px] text-blue-300 font-bold uppercase mt-0.5">-- --- ----</div>
+           </div>
+       </div>
 
-               <div class="flex flex-col items-end gap-2 shrink-0">
-                   <div class="glass-2026 px-3.5 py-2 rounded-2xl text-right shadow-xl">
-                       <div id="arClock" class="text-base md:text-xl font-black tabular-nums leading-none">00:00:00</div>
-                       <div id="arDate" class="text-[9px] md:text-[10px] text-blue-300 font-bold uppercase tracking-widest mt-1">-- --- ----</div>
-                   </div>
-                   <div id="castStatusBadge" class="hidden items-center gap-2 bg-blue-600/90 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg">
-                       <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-                       <span id="castDeviceName">Cast activo</span>
-                   </div>
+       <!-- ÁREA DE VIDEO / EMBED -->
+       <div class="flex-1 relative bg-black flex items-center justify-center overflow-hidden min-h-0">
+           <video id="mainVideo" class="w-full h-full object-contain" playsinline webkit-playsinline controls></video>
+           <iframe id="embedFrame" class="hidden w-full h-full border-0"
+                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                   allowfullscreen></iframe>
+
+           <!-- Estado / Error real -->
+           <div id="statusOverlay" class="hidden absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 p-6 text-center z-20">
+               <div id="statusSpinner" class="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent"></div>
+               <p id="statusText" class="text-sm font-semibold text-zinc-100 max-w-md">Cargando señal...</p>
+               <div id="statusActions" class="hidden flex items-center gap-2">
+                   <button type="button" onclick="retryCurrent()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl text-xs font-bold">Reintentar</button>
+                   <a id="statusExternalLink" href="#" target="_blank" rel="noopener" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl text-xs font-bold">Abrir externo</a>
                </div>
            </div>
        </div>
 
-       <div class="flex-1 relative flex items-center justify-center bg-[#04060b]">
-           <video id="mainVideo" class="w-full h-full" playsinline x-webkit-airplay="allow"></video>
-           <iframe id="embedFrame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-           <div id="loader" class="hidden absolute inset-0 flex items-center justify-center bg-black/55 z-10 pointer-events-none">
-               <div class="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
-           </div>
-           <div id="toast" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 glass-2026 text-white px-4 py-2 rounded-full text-xs font-semibold z-30 shadow-2xl whitespace-nowrap"></div>
-           <div id="fallbackBox" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 glass-2026 px-4 py-3 rounded-2xl text-xs flex items-center gap-3 z-30">
-               <span id="fallbackText">Señal con restricción de reproductor.</span>
-               <a id="fallbackLink" href="#" target="_blank" rel="noopener" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-xl font-bold">Abrir externo</a>
-           </div>
-       </div>
-
-       <div class="overlay-bar overlay-bottom absolute bottom-0 left-0 w-full z-20 p-4 md:p-7 transition-opacity duration-300">
-           <div class="glass-2026 rounded-2xl px-3 py-2.5 md:px-5 md:py-3 flex items-center justify-between gap-3 flex-wrap shadow-2xl">
-               <div class="flex items-center gap-1.5 md:gap-2.5">
-                   <button onclick="prevChannel()" title="Canal anterior" class="hover:bg-white/15 p-2.5 md:p-3 rounded-xl transition">
-                       <i data-lucide="skip-back" class="w-5 h-5"></i>
-                   </button>
-                   <button onclick="seekBy(-10)" title="Retroceder 10s" class="hover:bg-white/15 p-2.5 md:p-3 rounded-xl transition">
-                       <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
-                   </button>
-                   <button onclick="togglePlay()" title="Play / Pausa" class="bg-blue-600 hover:bg-blue-500 p-3 md:p-3.5 rounded-xl shadow-lg shadow-blue-600/35 transition">
-                       <span id="playBtnWrap"><i data-lucide="play" class="w-5 h-5 md:w-6 md:h-6 fill-white"></i></span>
-                   </button>
-                   <button onclick="seekBy(10)" title="Avanzar 10s" class="hover:bg-white/15 p-2.5 md:p-3 rounded-xl transition">
-                       <i data-lucide="rotate-cw" class="w-5 h-5"></i>
-                   </button>
-                   <button onclick="nextChannel()" title="Canal siguiente" class="hover:bg-white/15 p-2.5 md:p-3 rounded-xl transition">
-                       <i data-lucide="skip-forward" class="w-5 h-5"></i>
-                   </button>
-                   <div class="hidden sm:flex items-center gap-2 bg-white/5 px-3 py-2 rounded-xl border border-white/10 ml-1">
-                       <i data-lucide="volume-2" class="w-4 h-4 text-zinc-300"></i>
-                       <input type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-20 md:w-28 accent-blue-500 cursor-pointer">
-                   </div>
+       <!-- BARRA DE CONTROLES (fija abajo, nunca bloquea el video) -->
+       <div class="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#0b101d] border-t border-white/10 flex-wrap shrink-0">
+           <div class="flex items-center gap-1.5">
+               <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-xl">
+                   <i data-lucide="skip-back" class="w-4 h-4"></i>
+               </button>
+               <button type="button" onclick="seekBy(-10)" title="Retroceder 10s" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-xl">
+                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+               </button>
+               <button type="button" onclick="togglePlay()" title="Play / Pausa" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-1.5 text-xs">
+                   <span id="playBtnWrap"><i data-lucide="play" class="w-4 h-4 fill-white"></i></span>
+               </button>
+               <button type="button" onclick="seekBy(10)" title="Avanzar 10s" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-xl">
+                   <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+               </button>
+               <button type="button" onclick="nextChannel()" title="Canal siguiente" class="bg-white/10 hover:bg-white/20 p-2.5 rounded-xl">
+                   <i data-lucide="skip-forward" class="w-4 h-4"></i>
+               </button>
+               <div class="hidden sm:flex items-center gap-2 ml-2 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+                   <i data-lucide="volume-2" class="w-4 h-4 text-zinc-300"></i>
+                   <input type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-20 accent-blue-500">
                </div>
+           </div>
 
-               <div class="flex items-center gap-2">
-                   <button id="castBtn" onclick="triggerCast()" title="Transmitir a Smart TV"
-                           class="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition">
-                       <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                           <path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm18-7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7zM1 10v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
-                       </svg>
-                       <span class="hidden lg:inline">Cast</span>
-                   </button>
-                   <button onclick="handleFullscreen()" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition">
-                       <i data-lucide="maximize" class="w-4 h-4"></i>
-                       <span class="hidden md:inline">Pantalla completa</span>
-                   </button>
-               </div>
+           <div class="flex items-center gap-2">
+               <button id="castBtn" type="button" onclick="triggerCast()" title="Transmitir (Cast)"
+                       class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 rounded-xl text-xs font-bold uppercase">
+                   <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                       <path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm18-7H5v1.63c3.96 1.28 7.09 4.41 8.37 8.37H19V7zM1 10v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
+                   </svg>
+                   <span class="hidden md:inline">Cast</span>
+               </button>
+               <button type="button" onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-1.5">
+                   <i data-lucide="maximize" class="w-4 h-4"></i>
+                   <span class="hidden md:inline">Fullscreen</span>
+               </button>
            </div>
        </div>
    </main>
 </div>
 
-<div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
-   <form id="pinForm" class="glass-2026 rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-       <div class="space-y-1">
-           <p class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Canal protegido</p>
-           <h3 id="pinChannelName" class="text-xl font-black uppercase truncate">Canal</h3>
+<!-- MODAL PIN -->
+<div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4">
+   <form id="pinForm" class="bg-[#0f172a] border border-white/15 rounded-2xl max-w-sm w-full p-5 space-y-4">
+       <div>
+           <p class="text-[11px] font-bold uppercase text-amber-400">Canal protegido</p>
+           <h3 id="pinChannelName" class="text-lg font-black uppercase truncate">Canal</h3>
        </div>
-       <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Ingresá la contraseña..."
-              class="w-full bg-black/50 border border-white/15 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+       <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Contraseña..."
+              class="w-full bg-black/60 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm">
        <p id="pinError" class="hidden text-xs text-rose-400 font-semibold">Contraseña incorrecta.</p>
-       <div class="flex items-center gap-2 pt-1">
-           <button type="button" onclick="closePinModal()" class="flex-1 bg-white/10 hover:bg-white/15 py-2.5 rounded-xl text-xs font-bold">Cancelar</button>
-           <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl text-xs font-black">Desbloquear</button>
+       <div class="flex gap-2">
+           <button type="button" onclick="closePinModal()" class="flex-1 bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cancelar</button>
+           <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded-xl text-xs font-black">Desbloquear</button>
        </div>
    </form>
 </div>
 
-<div id="tvModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
-   <div class="glass-2026 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+<!-- MODAL TV -->
+<div id="tvModal" class="hidden fixed inset-0 z-50 bg-black/80 items-center justify-center p-4">
+   <div class="bg-[#0f172a] border border-white/15 rounded-2xl max-w-md w-full p-5 space-y-4">
        <div class="flex items-center justify-between">
-           <h3 class="font-black text-base uppercase tracking-wide">Samsung (Tizen) / LG (webOS)</h3>
-           <button onclick="closeTvModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+           <h3 class="font-black text-sm uppercase">Smart TV (LG / Samsung)</h3>
+           <button type="button" onclick="closeTvModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
        </div>
-       <p class="text-xs text-zinc-300 leading-relaxed">Usá <strong>Smart View</strong> / <strong>Screen Share</strong>, <strong>Transmitir pestaña</strong> o copiá el enlace directo para tu reproductor en la TV:</p>
-       <div class="flex items-center gap-2">
-           <input id="streamUrlCopy" type="text" readonly class="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono">
-           <button onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">Copiar</button>
+       <p class="text-xs text-zinc-300">Usá <strong>Smart View</strong> (Samsung), <strong>Screen Share</strong> (LG) o copiá el enlace directo:</p>
+       <div class="flex gap-2">
+           <input id="streamUrlCopy" type="text" readonly class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono">
+           <button type="button" onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-xl text-xs font-bold shrink-0">Copiar</button>
        </div>
-       <button onclick="closeTvModal()" class="w-full bg-white/10 hover:bg-white/15 py-2.5 rounded-xl text-xs font-bold">Listo</button>
+       <button type="button" onclick="closeTvModal()" class="w-full bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cerrar</button>
    </div>
 </div>
 
@@ -196,8 +221,11 @@
 
    const video = document.getElementById("mainVideo");
    const embedFrame = document.getElementById("embedFrame");
-   const loader = document.getElementById("loader");
-   const fallbackBox = document.getElementById("fallbackBox");
+   const statusOverlay = document.getElementById("statusOverlay");
+   const statusSpinner = document.getElementById("statusSpinner");
+   const statusText = document.getElementById("statusText");
+   const statusActions = document.getElementById("statusActions");
+   const statusExternalLink = document.getElementById("statusExternalLink");
    const headerLogoWrap = document.getElementById("headerLogoWrap");
    const currentLogo = document.getElementById("currentLogo");
    const pinModal = document.getElementById("pinModal");
@@ -206,52 +234,56 @@
    const pinError = document.getElementById("pinError");
    const tvModal = document.getElementById("tvModal");
 
-   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native", pendingChannel = null, castSession = null, uiTimer = null, loaderTimer = null;
+   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native", pendingChannel = null, castSession = null;
    const unlockedKeys = new Set();
 
    const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
-   const escapeAttr = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-   const normalizeLogo = (u) => {
-       if (!u) return "";
-       const t = u.trim();
-       return (t.startsWith("http://") && location.protocol === "https:") ? "https://" + t.slice(7) : t;
-   };
+   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
    const safeIcons = () => { try { lucide.createIcons(); } catch (_) {} };
+   const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
-   function toggleSidebar() {
-       document.getElementById("appGrid").classList.toggle("sidebar-collapsed");
+   function toggleSidebar() { document.getElementById("appGrid").classList.toggle("hide-sidebar"); }
+
+   function showLoading(msg = "Cargando señal...") {
+       statusSpinner.classList.remove("hidden");
+       statusActions.classList.add("hidden");
+       statusText.textContent = msg;
+       statusOverlay.classList.remove("hidden");
    }
-   function showToast(msg, ms = 2500) {
-       const el = document.getElementById("toast");
-       el.textContent = msg; el.classList.remove("hidden");
-       clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hidden"), ms);
+   function showError(msg, extUrl = "") {
+       statusSpinner.classList.add("hidden");
+       statusText.textContent = msg;
+       if (extUrl) {
+           statusExternalLink.href = extUrl;
+           statusExternalLink.classList.remove("hidden");
+       } else {
+           statusExternalLink.classList.add("hidden");
+       }
+       statusActions.classList.remove("hidden");
+       statusOverlay.classList.remove("hidden");
    }
-   function showControlsTemp() {
-       document.querySelectorAll(".overlay-bar").forEach(b => b.style.opacity = "1");
-       clearTimeout(uiTimer);
-       uiTimer = setTimeout(() => {
-           if (currentType === "native" && !video.paused) {
-               document.querySelectorAll(".overlay-bar").forEach(b => b.style.opacity = "0");
-           }
-       }, 4500);
-   }
+   function hideStatus() { statusOverlay.classList.add("hidden"); }
+
    function setPlayIcon(playing) {
        document.getElementById("playBtnWrap").innerHTML = playing
-           ? '<i data-lucide="pause" class="w-5 h-5 md:w-6 md:h-6 fill-white"></i>'
-           : '<i data-lucide="play" class="w-5 h-5 md:w-6 md:h-6 fill-white"></i>';
+           ? '<i data-lucide="pause" class="w-4 h-4 fill-white"></i>'
+           : '<i data-lucide="play" class="w-4 h-4 fill-white"></i>';
        safeIcons();
    }
    video.addEventListener("play", () => setPlayIcon(true));
-   video.addEventListener("pause", () => { setPlayIcon(false); showControlsTemp(); });
+   video.addEventListener("pause", () => setPlayIcon(false));
 
    function updateClock() {
        const now = new Date();
-       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(now);
-       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(now).replaceAll(".", "").toUpperCase();
+       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+       }).format(now);
+       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires", weekday: "short", day: "2-digit", month: "short", year: "numeric"
+       }).format(now).replaceAll(".", "").toUpperCase();
    }
    updateClock(); setInterval(updateClock, 1000);
 
-   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
    function openPinModal(ch) {
        pendingChannel = ch;
        document.getElementById("pinChannelName").textContent = ch.name;
@@ -259,18 +291,23 @@
        pinModal.classList.remove("hidden"); pinModal.classList.add("flex");
        setTimeout(() => pinInput.focus(), 50);
    }
-   function closePinModal() { pendingChannel = null; pinModal.classList.add("hidden"); pinModal.classList.remove("flex"); }
+   function closePinModal() {
+       pendingChannel = null;
+       pinModal.classList.add("hidden"); pinModal.classList.remove("flex");
+   }
    pinForm.addEventListener("submit", (e) => {
        e.preventDefault();
-       const ch = pendingChannel;
-       if (!ch) return closePinModal();
-       if (pinInput.value === String(ch.pin)) {
-           unlockedKeys.add(channelKey(ch));
+       if (!pendingChannel) return closePinModal();
+       if (pinInput.value === String(pendingChannel.pin)) {
+           unlockedKeys.add(channelKey(pendingChannel));
+           const idx = channels.indexOf(pendingChannel);
            closePinModal();
            renderList(document.getElementById("searchInput").value);
-           const idx = channels.indexOf(ch);
            playChannel(idx >= 0 ? idx : 0);
-       } else { pinError.classList.remove("hidden"); pinInput.select(); }
+       } else {
+           pinError.classList.remove("hidden");
+           pinInput.select();
+       }
    });
 
    function renderList(filter = "") {
@@ -281,26 +318,34 @@
            if (q && !ch.name.toLowerCase().includes(q) && !ch.cat.toLowerCase().includes(q)) return;
            const row = document.createElement("div");
            row.tabIndex = 0; row.dataset.index = idx;
-           row.className = `flex items-center gap-3 p-3 rounded-2xl cursor-pointer hover:bg-white/[0.06] border border-transparent ${idx === currentIndex ? "active-channel" : ""}`;
+           row.className = `flex items-center gap-3 p-2.5 rounded-xl cursor-pointer hover:bg-white/10 border border-transparent ${idx === currentIndex ? "active-channel" : ""}`;
 
            const thumb = document.createElement("div");
-           thumb.className = "w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden";
-           const logoUrl = normalizeLogo(ch.logo);
-           if (logoUrl) {
+           thumb.className = "w-10 h-10 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden";
+           if (ch.logo) {
                const img = document.createElement("img");
-               img.src = logoUrl; img.alt = ch.name; img.className = "max-w-full max-h-full object-contain";
-               img.onerror = () => { thumb.className = "w-11 h-11 rounded-xl bg-white/10 text-blue-300 font-black text-[11px] flex items-center justify-center shrink-0"; thumb.textContent = ch.cat.slice(0, 3).toUpperCase(); };
+               img.src = ch.logo; img.alt = ch.name; img.className = "max-w-full max-h-full object-contain";
+               img.onerror = () => {
+                   thumb.className = "w-10 h-10 rounded-lg bg-white/10 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
+                   thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
+               };
                thumb.appendChild(img);
            } else {
-               thumb.className = "w-11 h-11 rounded-xl bg-white/10 text-blue-300 font-black text-[11px] flex items-center justify-center shrink-0";
+               thumb.className = "w-10 h-10 rounded-lg bg-white/10 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
                thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
            }
 
            const meta = document.createElement("div");
            meta.className = "min-w-0 flex-1";
-           meta.innerHTML = `<p class="font-bold text-sm truncate">${escapeAttr(ch.name)}</p><p class="text-[10px] text-zinc-400 uppercase">${escapeAttr(ch.cat)}</p>`;
+           meta.innerHTML = `<p class="font-bold text-sm truncate">${escapeHtml(ch.name)}</p><p class="text-[10px] text-zinc-400 uppercase">${escapeHtml(ch.cat)}</p>`;
            row.appendChild(thumb); row.appendChild(meta);
-           if (isLocked(ch)) row.innerHTML += `<span class="text-amber-400 shrink-0"><i data-lucide="lock" class="w-4 h-4"></i></span>`;
+
+           if (isLocked(ch)) {
+               const lock = document.createElement("span");
+               lock.className = "text-amber-400 shrink-0";
+               lock.innerHTML = '<i data-lucide="lock" class="w-4 h-4"></i>';
+               row.appendChild(lock);
+           }
            row.onclick = () => playChannel(idx);
            row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playChannel(idx); } };
            list.appendChild(row);
@@ -309,20 +354,18 @@
    }
 
    function highlightActive() {
-       document.querySelectorAll("#channelList > div").forEach(el => el.classList.toggle("active-channel", Number(el.dataset.index) === currentIndex));
+       document.querySelectorAll("#channelList > div").forEach(el => {
+           el.classList.toggle("active-channel", Number(el.dataset.index) === currentIndex);
+       });
    }
+
    function updateHeaderLogo(ch) {
-       const u = normalizeLogo(ch.logo);
-       if (!u) { headerLogoWrap.classList.add("hidden"); currentLogo.removeAttribute("src"); return; }
+       if (!ch.logo) { headerLogoWrap.classList.add("hidden"); currentLogo.removeAttribute("src"); return; }
        currentLogo.onload = () => headerLogoWrap.classList.remove("hidden");
        currentLogo.onerror = () => headerLogoWrap.classList.add("hidden");
-       currentLogo.src = u; currentLogo.alt = ch.name;
+       currentLogo.src = ch.logo; currentLogo.alt = ch.name;
    }
+
    function cleanupMedia() {
-       clearTimeout(loaderTimer);
        if (hls) { hls.destroy(); hls = null; }
-       if (dashPlayer) { dashPlayer.reset(); dashPlayer = null; }
-       video.pause(); video.removeAttribute("src"); video.load();
-       embedFrame.src = "about:blank"; fallbackBox.classList.add("hidden");
-   }
-   function getExternalUrl
+       if (dashPlayer) { dashPlayer.reset();

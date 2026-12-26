@@ -64,16 +64,18 @@
            -webkit-backdrop-filter: blur(18px) saturate(145%);
            border: 1px solid rgba(255, 255, 255, 0.14);
        }
-       .hud-item {
-           transition: opacity 0.22s ease, transform 0.22s ease;
+       .hud-layer {
+           transition: opacity 0.25s ease, transform 0.25s ease;
        }
-       .hud-off {
+       .hud-hidden {
            opacity: 0 !important;
-           transform: translateY(-8px) !important;
            pointer-events: none !important;
        }
-       #nativeTransportControls.hud-off {
-           transform: translateY(8px) !important;
+       #topOverlayBar.hud-hidden {
+           transform: translateY(-10px);
+       }
+       #bottomHudBar.hud-hidden {
+           transform: translateY(10px);
        }
        .casting-active {
            background: #2563eb !important;
@@ -113,7 +115,7 @@
    <!-- REPRODUCTOR -->
    <main id="player-section" class="flex flex-col overflow-hidden select-none">
        <!-- ENCABEZADO FLOTANTE -->
-       <div id="topOverlayBar" class="hud-item absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
+       <div id="topOverlayBar" class="hud-layer absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
            <div class="glass-bar rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 pointer-events-auto shadow-2xl">
                <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0 transition">
                    <i data-lucide="menu" class="w-4 h-4"></i>
@@ -159,10 +161,10 @@
            </div>
        </div>
 
-       <!-- CONTROLES FLOTANTES -->
-       <div class="absolute bottom-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none">
+       <!-- MENÚ INFERIOR (SOLO CANALES NATIVOS) -->
+       <div id="bottomHudBar" class="hud-layer absolute bottom-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none">
            <div class="glass-bar rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap pointer-events-auto shadow-2xl">
-               <div id="nativeTransportControls" class="hud-item flex items-center gap-1.5 md:gap-2 flex-wrap">
+               <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
                    <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
                        <i data-lucide="skip-back" class="w-4 h-4"></i>
                        <span class="hidden xl:inline">Anterior</span>
@@ -189,12 +191,7 @@
                    </div>
                </div>
 
-               <div class="flex items-center gap-2 ml-auto">
-                   <button id="hudBtn" type="button" onclick="toggleHud()" title="Mostrar u ocultar encabezado y controles"
-                           class="bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2.5 rounded-xl text-xs font-bold uppercase flex items-center gap-1.5 transition">
-                       <i id="hudIcon" data-lucide="eye-off" class="w-4 h-4"></i>
-                       <span id="hudLabel" class="hidden md:inline">OCULTAR</span>
-                   </button>
+               <div class="flex items-center gap-2">
                    <button id="castBtn" type="button" onclick="triggerCast()" title="Transmitir a Smart TV sin pausar aquí"
                            class="bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase flex items-center gap-1.5 transition">
                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -234,4 +231,195 @@
    <div class="glass-bar rounded-2xl max-w-md w-full p-5 space-y-4">
        <div class="flex items-center justify-between">
            <h3 class="font-black text-sm uppercase">Smart TV (LG / Samsung)</h3>
-           <button type="button" onclick="closeTvModal()" class="text-zinc-400
+           <button type="button" onclick="closeTvModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+       </div>
+       <p class="text-xs text-zinc-300">La emisión local sigue activa. Usá <strong>Smart View</strong> (Samsung), <strong>Screen Share</strong> (LG) o copiá el enlace directo:</p>
+       <div class="flex gap-2">
+           <input id="streamUrlCopy" type="text" readonly class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 text-xs font-mono">
+           <button type="button" onclick="copyStreamUrl()" class="bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-xl text-xs font-bold shrink-0">Copiar</button>
+       </div>
+       <button type="button" onclick="closeTvModal()" class="w-full bg-white/10 hover:bg-white/20 py-2 rounded-xl text-xs font-bold">Cerrar</button>
+   </div>
+</div>
+
+<script>
+   const channels = [
+       { name: "NET TV", url: "https://unlimited1-buenosaires.dps.live/nettv/nettv.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/8021288_ico.png?ts=1798273158", cat: "HLS" },
+       { name: "ALPHA TV", url: "https://redirector.rudo.video/hls-video/c54ac2799874375c81c1672abb700870537c5223/bravo/bravo.smil/playlist.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33869956_ico.png?ts=1798273196", cat: "HLS" },
+       { name: "TN", url: "https://live-01-01-tn.vodgc.net/TN_DAI_Beta/index.m3u8", logo: "https://www.appcreator24.com/srv/imgs/seccs/33373914_ico.png?ts=1798273294", cat: "HLS" },
+       { name: "C5N", type: "youtube", channelId: "UCFgk2Q2mVO1BklRQhSv6p0w", logo: "https://www.appcreator24.com/srv/imgs/seccs/34145518_ico.png?ts=1798273474", cat: "YouTube" },
+       { name: "CANAL 4 SANTA MARÍA", url: "https://teleapp-tv-705810336142.us-west2.run.app/api/proxy?url=http://181.209.37.74:8001/play/a0e1/index.m3u8?token=miguel2026", logo: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfAWtwo7AZuwm4NenJo74BhVyeZQ9r41k2jkkK4KbC0A&s=10", cat: "HLS", pin: "1234" },
+       { name: "QUIERO MUSICA", type: "youtube", channelId: "UC_-fqnv3Rp8k9VJ06_aDIHg", logo: "https://www.appcreator24.com/srv/imgs/seccs/36969692_ico.png?ts=1798275619", cat: "YouTube" },
+       { name: "FM VIDA", type: "youtube", channelId: "UCAFrs1tFvZB0WclEiU03DnA", logo: "https://www.appcreator24.com/srv/imgs/seccs/34954140_ico.png?ts=1798275513", cat: "YouTube" },
+       { name: "TWITCH LIVE", type: "twitch", twitchChannel: "esl_cs", logo: "", cat: "Twitch" },
+       { name: "KICK LIVE", type: "kick", kickChannel: "xqc", logo: "", cat: "Kick" },
+       { name: "DAILYMOTION", type: "dailymotion", dailymotionId: "x8gm7g9", logo: "", cat: "Dailymotion" },
+       { name: "VIMEO", type: "vimeo", vimeoId: "76979871", logo: "", cat: "Vimeo" }
+   ];
+
+   const EMBED_TYPES = new Set(["youtube", "twitch", "kick", "dailymotion", "vimeo"]);
+   const playerSection = document.getElementById("player-section");
+   const video = document.getElementById("mainVideo");
+   const embedFrame = document.getElementById("embedFrame");
+   const topOverlayBar = document.getElementById("topOverlayBar");
+   const bottomHudBar = document.getElementById("bottomHudBar");
+   const statusOverlay = document.getElementById("statusOverlay");
+   const statusSpinner = document.getElementById("statusSpinner");
+   const statusText = document.getElementById("statusText");
+   const statusActions = document.getElementById("statusActions");
+   const statusExternalLink = document.getElementById("statusExternalLink");
+   const headerLogoWrap = document.getElementById("headerLogoWrap");
+   const currentLogo = document.getElementById("currentLogo");
+   const pinModal = document.getElementById("pinModal");
+   const pinForm = document.getElementById("pinForm");
+   const pinInput = document.getElementById("pinInput");
+   const pinError = document.getElementById("pinError");
+   const tvModal = document.getElementById("tvModal");
+
+   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native";
+   let pendingChannel = null, castSession = null, keepLocalPlaying = true, resumeGuardTimer = null, hudHideTimer = null;
+   const unlockedKeys = new Set();
+
+   const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
+   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
+   const isExternalType = (type) => EMBED_TYPES.has(type);
+   const safeIcons = () => { try { lucide.createIcons(); } catch (_) {} };
+   const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+   function syncBottomMenuByType(type) {
+       bottomHudBar.style.display = isExternalType(type) ? "none" : "";
+   }
+
+   function setHudHidden(hidden) {
+       topOverlayBar.classList.toggle("hud-hidden", hidden);
+       if (!isExternalType(currentType)) {
+           bottomHudBar.classList.toggle("hud-hidden", hidden);
+       }
+   }
+
+   function wakeHud(delayMs = 4000) {
+       clearTimeout(hudHideTimer);
+       setHudHidden(false);
+       if (currentIndex >= 0) {
+           hudHideTimer = setTimeout(() => setHudHidden(true), delayMs);
+       }
+   }
+
+   function toggleSidebar() {
+       document.getElementById("appGrid").classList.toggle("hide-sidebar");
+       wakeHud();
+   }
+   function showLoading(msg) {
+       statusSpinner.classList.remove("hidden");
+       statusActions.classList.add("hidden");
+       statusText.textContent = msg;
+       statusOverlay.classList.remove("hidden");
+   }
+   function showError(msg, extUrl = "") {
+       statusSpinner.classList.add("hidden");
+       statusText.textContent = msg;
+       statusExternalLink.href = extUrl || "#";
+       statusExternalLink.classList.toggle("hidden", !extUrl);
+       statusActions.classList.remove("hidden");
+       statusOverlay.classList.remove("hidden");
+   }
+   function hideStatus() { statusOverlay.classList.add("hidden"); }
+
+   function setPlayUi(playing) {
+       document.getElementById("playBtnWrap").innerHTML = playing
+           ? '<i data-lucide="pause" class="w-4 h-4 fill-white"></i>'
+           : '<i data-lucide="play" class="w-4 h-4 fill-white"></i>';
+       document.getElementById("playLabel").textContent = playing ? "PAUSA" : "PLAY";
+       safeIcons();
+   }
+
+   video.addEventListener("play", () => setPlayUi(true));
+   video.addEventListener("pause", () => {
+       setPlayUi(false);
+       clearTimeout(resumeGuardTimer);
+       if (keepLocalPlaying && (castSession || ("remote" in video && video.remote.state === "connected"))) {
+           resumeGuardTimer = setTimeout(() => {
+               if (video.paused && keepLocalPlaying) video.play().catch(() => {});
+           }, 450);
+       }
+   });
+
+   function updateClock() {
+       const now = new Date();
+       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires",
+           hour: "2-digit",
+           minute: "2-digit",
+           second: "2-digit",
+           hour12: false
+       }).format(now);
+       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires",
+           weekday: "long",
+           day: "2-digit",
+           month: "long",
+           year: "numeric"
+       }).format(now).toUpperCase();
+   }
+   updateClock(); setInterval(updateClock, 1000);
+
+   function openPinModal(ch) {
+       pendingChannel = ch;
+       document.getElementById("pinChannelName").textContent = ch.name;
+       pinInput.value = ""; pinError.classList.add("hidden");
+       pinModal.classList.remove("hidden"); pinModal.classList.add("flex");
+       setTimeout(() => pinInput.focus(), 50);
+   }
+   function closePinModal() {
+       pendingChannel = null;
+       pinModal.classList.add("hidden"); pinModal.classList.remove("flex");
+   }
+   pinForm.addEventListener("submit", (e) => {
+       e.preventDefault();
+       if (!pendingChannel) return closePinModal();
+       if (pinInput.value === String(pendingChannel.pin)) {
+           unlockedKeys.add(channelKey(pendingChannel));
+           const idx = channels.indexOf(pendingChannel);
+           closePinModal();
+           renderList(document.getElementById("searchInput").value);
+           playChannel(idx >= 0 ? idx : 0);
+       } else {
+           pinError.classList.remove("hidden");
+           pinInput.select();
+       }
+   });
+
+   function renderList(filter = "") {
+       const list = document.getElementById("channelList");
+       list.innerHTML = "";
+       const q = filter.trim().toLowerCase();
+       channels.forEach((ch, idx) => {
+           if (q && !ch.name.toLowerCase().includes(q) && !ch.cat.toLowerCase().includes(q)) return;
+           const row = document.createElement("div");
+           row.tabIndex = 0; row.dataset.index = idx;
+           row.className = `flex items-center gap-3 p-2.5 rounded-xl cursor-pointer hover:bg-white/10 border border-transparent transition ${idx === currentIndex ? "active-channel" : ""}`;
+
+           const thumb = document.createElement("div");
+           thumb.className = "w-11 h-11 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden";
+           if (ch.logo) {
+               const img = document.createElement("img");
+               img.src = ch.logo; img.alt = ch.name; img.className = "max-w-full max-h-full object-contain";
+               img.onerror = () => {
+                   thumb.className = "w-11 h-11 rounded-lg bg-white/10 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
+                   thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
+               };
+               thumb.appendChild(img);
+           } else {
+               thumb.className = "w-11 h-11 rounded-lg bg-white/10 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
+               thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
+           }
+
+           const meta = document.createElement("div");
+           meta.className = "min-w-0 flex-1";
+           meta.innerHTML = `<p class="font-bold text-sm truncate">${escapeHtml(ch.name)}</p><p class="text-[10px] text-zinc-400 uppercase">${escapeHtml(ch.cat)}</p>`;
+           row.appendChild(thumb); row.appendChild(meta);
+
+           if (isLocked(ch)) {
+               const lock = document.createElement("span");
+               lock.className = "text-amber-400 shrink-0";
+               lock.innerHTML = '<i data-lucide="lock" class="w-4

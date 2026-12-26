@@ -5,7 +5,6 @@
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
    <title>MARCONI TV</title>
    <script src="https://cdn.tailwindcss.com"></script>
-   <script src="https://unpkg.com/lucide@latest"></script>
    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
    <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
    <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
@@ -31,7 +30,7 @@
            width: 340px;
            height: 100%;
            background: #080c15;
-           border-right: 1px solid rgba(255, 255, 255, 0.1);
+           border-right: 1px solid rgba(255, 255, 255, 0.12);
            display: flex;
            flex-direction: column;
            z-index: 25;
@@ -50,11 +49,11 @@
                flex-direction: column-reverse;
            }
            #sidebar {
-               flex: 0 0 54dvh;
+               flex: 0 0 52dvh;
                width: 100%;
-               height: 54dvh;
+               height: 52dvh;
                border-right: 0;
-               border-top: 1px solid rgba(255, 255, 255, 0.1);
+               border-top: 1px solid rgba(255, 255, 255, 0.12);
            }
            .app-shell.hide-sidebar #sidebar {
                flex: 0 0 0px;
@@ -113,7 +112,9 @@
            <div class="flex items-center justify-between gap-2">
                <div class="flex items-center gap-2.5">
                    <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-lg shadow-blue-600/25">
-                       <i data-lucide="tv-2" class="w-5 h-5"></i>
+                       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                           <rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>
+                       </svg>
                    </div>
                    <div>
                        <h1 class="text-base font-black italic uppercase leading-none tracking-tight">MARCONI <span class="text-blue-400">TV</span></h1>
@@ -121,13 +122,15 @@
                    </div>
                </div>
                <button type="button" onclick="toggleSidebar()" title="Ocultar lista" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl transition">
-                   <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                       <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m14 9-3 3 3 3"/>
+                   </svg>
                </button>
            </div>
            <input id="searchInput" type="text" placeholder="Buscar canal o categoría..."
                   class="w-full bg-white/[0.06] border border-white/10 rounded-xl py-2 px-3 text-sm focus:outline-none focus:border-blue-400/60">
        </div>
-       <div id="channelList" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-2.5 grid grid-cols-2 lg:grid-cols-1 gap-2 content-start"></div>
+       <div id="channelList" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-2.5 space-y-1.5"></div>
    </aside>
 
    <!-- REPRODUCTOR -->
@@ -136,7 +139,9 @@
        <div id="topOverlayBar" class="hud-layer absolute top-0 left-0 right-0 z-30 p-3 md:p-5 pointer-events-none flex items-start justify-between gap-3">
            <div class="glass-bar rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 pointer-events-auto shadow-2xl">
                <button type="button" onclick="toggleSidebar()" title="Mostrar/ocultar canales" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl shrink-0 transition">
-                   <i data-lucide="menu" class="w-4 h-4"></i>
+                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                       <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+                   </svg>
                </button>
                <div id="headerLogoWrap" class="w-11 h-11 md:w-12 md:h-12 bg-white rounded-xl p-1 flex items-center justify-center shrink-0 hidden shadow-md">
                    <img id="currentLogo" src="" alt="" class="max-w-full max-h-full object-contain">
@@ -153,7 +158,9 @@
            <div class="flex items-start gap-2 shrink-0 pointer-events-auto">
                <a id="headerExternalBtn" href="#" target="_blank" rel="noopener"
                   class="hidden glass-bar hover:bg-white/15 rounded-2xl px-3.5 py-2.5 text-xs font-bold uppercase flex items-center gap-1.5 shadow-2xl">
-                   <i data-lucide="external-link" class="w-4 h-4"></i>
+                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                   </svg>
                    <span>Abrir</span>
                </a>
                <div class="flex flex-col items-end gap-1.5">
@@ -191,29 +198,27 @@
            <div class="glass-bar rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap pointer-events-auto shadow-2xl">
                <div class="flex items-center gap-2 flex-wrap">
                    <button type="button" onclick="prevChannel()" title="Canal anterior" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
-                       <i data-lucide="skip-back" class="w-4 h-4"></i>
+                       <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
                        <span>Anterior</span>
                    </button>
                    <button type="button" onclick="seekBy(-10)" title="Retroceder 10s" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold transition">
-                       <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                        <span>-10s</span>
                    </button>
                    <button id="playToggleBtn" type="button" onclick="togglePlay()" title="PLAY / PAUSA" class="bg-blue-600 hover:bg-blue-500 px-5 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black shadow-lg shadow-blue-600/35 transition">
-                       <span id="playBtnWrap"><i data-lucide="play" class="w-4 h-4 fill-white"></i></span>
+                       <span id="playIconWrap"></span>
                        <span id="playLabel">PLAY</span>
                    </button>
                    <button type="button" onclick="seekBy(10)" title="Avanzar 10s" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3 py-2.5 rounded-xl flex items-center gap-1 text-xs font-bold transition">
-                       <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                        <span>+10s</span>
                    </button>
                    <button type="button" onclick="nextChannel()" title="Canal siguiente" class="bg-white/10 hover:bg-white/20 border border-white/10 px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 text-xs font-bold transition">
                        <span>Siguiente</span>
-                       <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                       <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
                    </button>
                    <div class="hidden sm:flex items-center gap-2 bg-white/[0.07] px-3 py-2 rounded-xl border border-white/10">
-                       <button id="muteBtn" type="button" onclick="toggleMute()" title="Silenciar / activar audio" class="text-blue-300 hover:text-white flex items-center justify-center">
-                           <i data-lucide="volume-2" class="w-4 h-4"></i>
-                       </button>
+                       <button id="muteBtn" type="button" onclick="toggleMute()" title="Silenciar / activar audio" class="text-blue-300 hover:text-white flex items-center justify-center"></button>
                        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)" class="w-24 accent-blue-500">
                    </div>
                </div>
@@ -227,8 +232,10 @@
                        <span>Cast</span>
                    </button>
                    <button type="button" onclick="handleFullscreen()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-xl text-xs font-black uppercase flex items-center gap-1.5 transition">
-                       <i data-lucide="maximize" class="w-4 h-4"></i>
-                       <span>Pantalla completa</span>
+                       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                           <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+                       </svg>
+                       <span>PANTALLA COMPLETA</span>
                    </button>
                </div>
            </div>
@@ -258,7 +265,7 @@
    <div class="glass-bar rounded-2xl max-w-md w-full p-5 space-y-4">
        <div class="flex items-center justify-between">
            <h3 class="font-black text-sm uppercase">Smart TV (LG / Samsung)</h3>
-           <button type="button" onclick="closeTvModal()" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+           <button type="button" onclick="closeTvModal()" class="text-zinc-400 hover:text-white font-bold">✕</button>
        </div>
        <p class="text-xs text-zinc-300">La emisión local sigue activa. Usá <strong>Smart View</strong> (Samsung), <strong>Screen Share</strong> (LG) o copiá el enlace directo:</p>
        <div class="flex gap-2">
@@ -300,5 +307,429 @@
    const logoWrapEl = document.getElementById("headerLogoWrap");
    const logoImgEl = document.getElementById("currentLogo");
    const volSliderEl = document.getElementById("volumeSlider");
+   const muteBtnEl = document.getElementById("muteBtn");
    const playBtnEl = document.getElementById("playToggleBtn");
-   const pinModalEl = document.getElement
+   const playIconWrapEl = document.getElementById("playIconWrap");
+   const playLabelEl = document.getElementById("playLabel");
+   const pinModalEl = document.getElementById("pinModal");
+   const pinFormEl = document.getElementById("pinForm");
+   const pinInputEl = document.getElementById("pinInput");
+   const pinErrorEl = document.getElementById("pinError");
+   const tvModalEl = document.getElementById("tvModal");
+
+   const SVG_PLAY = '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+   const SVG_PAUSE = '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+   const SVG_VOL_ON = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+   const SVG_VOL_MUTE = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+   const SVG_LOCK = '<svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+   let hls = null, dashPlayer = null, currentIndex = -1, currentType = "native";
+   let pendingChannel = null, castSession = null, keepLocalPlaying = true, resumeGuardTimer = null, hudHideTimer = null;
+   let lastVolume = 1;
+   const unlockedKeys = new Set();
+
+   const channelKey = (ch) => ch.name || ch.url || ch.channelId || "";
+   const isLocked = (ch) => Boolean(ch?.pin) && !unlockedKeys.has(channelKey(ch));
+   const isExternalType = (type) => EMBED_TYPES.has(type);
+   const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+   function syncBottomMenuByType(type) {
+       bottomBarEl.style.display = isExternalType(type) ? "none" : "";
+   }
+
+   function setHudHidden(hidden) {
+       topBarEl.classList.toggle("hud-hidden", hidden);
+       if (!isExternalType(currentType)) {
+           bottomBarEl.classList.toggle("hud-hidden", hidden);
+       }
+   }
+
+   function wakeHud(delayMs = 4000) {
+       clearTimeout(hudHideTimer);
+       setHudHidden(false);
+       if (currentIndex >= 0 && !isExternalType(currentType)) {
+           hudHideTimer = setTimeout(() => setHudHidden(true), delayMs);
+       }
+   }
+
+   function toggleSidebar() {
+       shellEl.classList.toggle("hide-sidebar");
+       wakeHud();
+   }
+   function showLoading(msg) {
+       spinnerEl.classList.remove("hidden");
+       statusActionsEl.classList.add("hidden");
+       statusTextEl.textContent = msg;
+       statusEl.classList.remove("hidden");
+   }
+   function showError(msg, extUrl = "") {
+       spinnerEl.classList.add("hidden");
+       statusTextEl.textContent = msg;
+       statusExtLinkEl.href = extUrl || "#";
+       statusExtLinkEl.classList.toggle("hidden", !extUrl);
+       statusActionsEl.classList.remove("hidden");
+       statusEl.classList.remove("hidden");
+   }
+   function hideStatus() { statusEl.classList.add("hidden"); }
+
+   function setPlayUi(playing) {
+       playIconWrapEl.innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+       playLabelEl.textContent = playing ? "PAUSA" : "PLAY";
+       playBtnEl.classList.toggle("bg-emerald-600", playing);
+       playBtnEl.classList.toggle("hover:bg-emerald-500", playing);
+       playBtnEl.classList.toggle("bg-blue-600", !playing);
+       playBtnEl.classList.toggle("hover:bg-blue-500", !playing);
+   }
+
+   function updateVolumeIcon() {
+       const muted = videoEl.muted || videoEl.volume === 0;
+       muteBtnEl.innerHTML = muted ? SVG_VOL_MUTE : SVG_VOL_ON;
+   }
+
+   videoEl.addEventListener("play", () => setPlayUi(true));
+   videoEl.addEventListener("pause", () => {
+       setPlayUi(false);
+       clearTimeout(resumeGuardTimer);
+       if (keepLocalPlaying && (castSession || ("remote" in videoEl && videoEl.remote.state === "connected"))) {
+           resumeGuardTimer = setTimeout(() => {
+               if (videoEl.paused && keepLocalPlaying) videoEl.play().catch(() => {});
+           }, 450);
+       }
+   });
+
+   function updateClock() {
+       const now = new Date();
+       document.getElementById("arClock").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires",
+           hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+       }).format(now);
+       document.getElementById("arDate").textContent = new Intl.DateTimeFormat("es-AR", {
+           timeZone: "America/Argentina/Buenos_Aires",
+           weekday: "long", day: "2-digit", month: "long", year: "numeric"
+       }).format(now).toUpperCase();
+   }
+   updateClock(); setInterval(updateClock, 1000);
+
+   function openPinModal(ch) {
+       pendingChannel = ch;
+       document.getElementById("pinChannelName").textContent = ch.name;
+       pinInputEl.value = ""; pinErrorEl.classList.add("hidden");
+       pinModalEl.classList.remove("hidden"); pinModalEl.classList.add("flex");
+       setTimeout(() => pinInputEl.focus(), 50);
+   }
+   function closePinModal() {
+       pendingChannel = null;
+       pinModalEl.classList.add("hidden"); pinModalEl.classList.remove("flex");
+   }
+   pinFormEl.addEventListener("submit", (e) => {
+       e.preventDefault();
+       if (!pendingChannel) return closePinModal();
+       if (pinInputEl.value === String(pendingChannel.pin)) {
+           unlockedKeys.add(channelKey(pendingChannel));
+           const idx = channels.indexOf(pendingChannel);
+           closePinModal();
+           renderList(document.getElementById("searchInput").value);
+           playChannel(idx >= 0 ? idx : 0);
+       } else {
+           pinErrorEl.classList.remove("hidden");
+           pinInputEl.select();
+       }
+   });
+
+   function renderList(filter = "") {
+       const list = document.getElementById("channelList");
+       list.innerHTML = "";
+       const q = filter.trim().toLowerCase();
+       const filtered = channels.filter(ch => !q || ch.name.toLowerCase().includes(q) || ch.cat.toLowerCase().includes(q));
+       document.getElementById("channelCount").textContent = `${filtered.length} canales`;
+
+       channels.forEach((ch, idx) => {
+           if (q && !ch.name.toLowerCase().includes(q) && !ch.cat.toLowerCase().includes(q)) return;
+           const row = document.createElement("div");
+           row.tabIndex = 0; row.dataset.index = idx;
+           row.className = `flex items-center gap-2.5 p-2.5 rounded-xl cursor-pointer bg-white/[0.04] hover:bg-white/10 border border-white/[0.08] transition ${idx === currentIndex ? "active-channel" : ""}`;
+
+           const thumb = document.createElement("div");
+           thumb.className = "w-10 h-10 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 overflow-hidden";
+           if (ch.logo) {
+               const img = document.createElement("img");
+               img.src = ch.logo; img.alt = ch.name; img.className = "max-w-full max-h-full object-contain";
+               img.onerror = () => {
+                   thumb.className = "w-10 h-10 rounded-lg bg-blue-500/20 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
+                   thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
+               };
+               thumb.appendChild(img);
+           } else {
+               thumb.className = "w-10 h-10 rounded-lg bg-blue-500/20 text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0";
+               thumb.textContent = ch.cat.slice(0, 3).toUpperCase();
+           }
+
+           const meta = document.createElement("div");
+           meta.className = "min-w-0 flex-1";
+           meta.innerHTML = `<p class="font-bold text-xs lg:text-sm truncate">${escapeHtml(ch.name)}</p><p class="text-[10px] text-zinc-400 uppercase">${escapeHtml(ch.cat)}</p>`;
+           row.appendChild(thumb); row.appendChild(meta);
+
+           if (isLocked(ch)) row.insertAdjacentHTML("beforeend", SVG_LOCK);
+           row.onclick = () => playChannel(idx);
+           row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playChannel(idx); } };
+           list.appendChild(row);
+       });
+   }
+
+   function highlightActive() {
+       document.querySelectorAll("#channelList > div").forEach(el => {
+           el.classList.toggle("active-channel", Number(el.dataset.index) === currentIndex);
+       });
+   }
+
+   function updateHeaderLogo(ch) {
+       if (!ch.logo) { logoWrapEl.classList.add("hidden"); logoImgEl.removeAttribute("src"); return; }
+       logoImgEl.onload = () => logoWrapEl.classList.remove("hidden");
+       logoImgEl.onerror = () => logoWrapEl.classList.add("hidden");
+       logoImgEl.src = ch.logo; logoImgEl.alt = ch.name;
+   }
+
+   function cleanupMedia() {
+       clearTimeout(resumeGuardTimer);
+       if (hls) { hls.destroy(); hls = null; }
+       if (dashPlayer) { dashPlayer.reset(); dashPlayer = null; }
+       videoEl.pause(); videoEl.removeAttribute("src"); videoEl.load();
+       embedEl.src = "about:blank";
+   }
+
+   function getExternalUrl(ch) {
+       if (ch.url) return ch.url;
+       if (ch.type === "youtube") return `https://www.youtube.com/channel/${ch.channelId}/live`;
+       if (ch.type === "twitch") return `https://www.twitch.tv/${ch.twitchChannel}`;
+       if (ch.type === "kick") return `https://kick.com/${ch.kickChannel}`;
+       if (ch.type === "dailymotion") return `https://www.dailymotion.com/video/${ch.dailymotionId}`;
+       if (ch.type === "vimeo") return `https://vimeo.com/${ch.vimeoId}`;
+       return "";
+   }
+
+   function loadMediaOnCast(ch) {
+       if (!castSession || !window.chrome?.cast?.media || !ch?.url || isExternalType(ch.type)) return;
+       const mime = ch.url.toLowerCase().includes(".mpd") ? "application/dash+xml" : "application/x-mpegurl";
+       const info = new chrome.cast.media.MediaInfo(ch.url, mime);
+       info.streamType = chrome.cast.media.StreamType.LIVE;
+       info.metadata = new chrome.cast.media.GenericMediaMetadata();
+       info.metadata.title = ch.name;
+       info.metadata.subtitle = "MARCONI TV - " + ch.cat;
+       if (ch.logo) info.metadata.images = [{ url: ch.logo }];
+       castSession.loadMedia(new chrome.cast.media.LoadRequest(info)).then(() => {
+           if (keepLocalPlaying && videoEl.paused) videoEl.play().catch(() => {});
+       }, () => {});
+   }
+
+   function playChannel(idx) {
+       const ch = channels[idx];
+       if (!ch) return;
+       if (isLocked(ch)) return openPinModal(ch);
+
+       currentIndex = idx;
+       keepLocalPlaying = true;
+       highlightActive();
+       cleanupMedia();
+
+       document.getElementById("playerTitle").textContent = ch.name;
+       document.getElementById("currentCat").textContent = ch.cat;
+       updateHeaderLogo(ch);
+
+       const extUrl = getExternalUrl(ch);
+       extBtnEl.href = extUrl || "#";
+       extBtnEl.classList.toggle("hidden", !isExternalType(ch.type) || !extUrl);
+
+       if (castSession && !isExternalType(ch.type)) loadMediaOnCast(ch);
+
+       if (isExternalType(ch.type)) {
+           currentType = ch.type;
+           syncBottomMenuByType(currentType);
+           clearTimeout(hudHideTimer);
+           setHudHidden(false);
+           videoEl.classList.add("hidden");
+           embedEl.classList.remove("hidden");
+           showLoading(`Cargando ${ch.name}...`);
+
+           const host = location.hostname || "localhost";
+           if (ch.type === "youtube") embedEl.src = `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(ch.channelId)}&autoplay=1&enablejsapi=1`;
+           else if (ch.type === "twitch") embedEl.src = `https://player.twitch.tv/?channel=${encodeURIComponent(ch.twitchChannel)}&parent=${encodeURIComponent(host)}&autoplay=true`;
+           else if (ch.type === "kick") embedEl.src = `https://player.kick.com/${encodeURIComponent(ch.kickChannel)}`;
+           else if (ch.type === "dailymotion") embedEl.src = `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(ch.dailymotionId)}`;
+           else if (ch.type === "vimeo") embedEl.src = `https://player.vimeo.com/video/${encodeURIComponent(ch.vimeoId)}?autoplay=1`;
+
+           embedEl.onload = () => hideStatus();
+           setTimeout(hideStatus, 3500);
+           return;
+       }
+
+       currentType = "native";
+       syncBottomMenuByType(currentType);
+       wakeHud(4000);
+       embedEl.classList.add("hidden");
+       videoEl.classList.remove("hidden");
+       showLoading(`Conectando a ${ch.name}...`);
+
+       const cleanUrl = (ch.url || "").split("?")[0].toLowerCase();
+       if (cleanUrl.endsWith(".m3u8") && window.Hls && Hls.isSupported()) {
+           hls = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 30 });
+           hls.loadSource(ch.url);
+           hls.attachMedia(videoEl);
+           hls.on(Hls.Events.MANIFEST_PARSED, () => { hideStatus(); videoEl.play().catch(() => {}); });
+           hls.on(Hls.Events.ERROR, (_, data) => {
+               if (!data.fatal) return;
+               const code = data.response?.code ? ` (HTTP ${data.response.code})` : "";
+               showError(`Error HLS en ${ch.name}: ${data.details}${code}.`, extUrl);
+           });
+       } else if (videoEl.canPlayType("application/vnd.apple.mpegurl")) {
+           videoEl.src = ch.url;
+           videoEl.onloadedmetadata = () => { hideStatus(); videoEl.play().catch(() => {}); };
+           videoEl.onerror = () => showError(`No se pudo reproducir ${ch.name}.`, extUrl);
+       } else if (cleanUrl.endsWith(".mpd") && window.dashjs) {
+           dashPlayer = dashjs.MediaPlayer().create();
+           dashPlayer.initialize(videoEl, ch.url, true);
+           dashPlayer.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, hideStatus);
+           dashPlayer.on(dashjs.MediaPlayer.events.ERROR, () => showError(`Error DASH en ${ch.name}.`, extUrl));
+       } else {
+           videoEl.src = ch.url;
+           videoEl.oncanplay = () => { hideStatus(); videoEl.play().catch(() => {}); };
+           videoEl.onerror = () => showError(`No se pudo reproducir ${ch.name}.`, extUrl);
+       }
+   }
+
+   function retryCurrent() { if (currentIndex >= 0) playChannel(currentIndex); }
+   function prevChannel() { playChannel(currentIndex > 0 ? currentIndex - 1 : channels.length - 1); }
+   function nextChannel() { playChannel(currentIndex >= 0 && currentIndex < channels.length - 1 ? currentIndex + 1 : 0); }
+   function togglePlay() {
+       wakeHud();
+       if (currentIndex === -1) return playChannel(0);
+       if (isExternalType(currentType)) return;
+       if (videoEl.paused) { keepLocalPlaying = true; videoEl.play().catch(() => {}); }
+       else { keepLocalPlaying = false; clearTimeout(resumeGuardTimer); videoEl.pause(); }
+   }
+   function seekBy(sec) {
+       wakeHud();
+       if (currentType !== "native") return;
+       const sk = videoEl.seekable;
+       if (!sk || !sk.length) return;
+       videoEl.currentTime = Math.min(sk.end(sk.length - 1), Math.max(sk.start(0), videoEl.currentTime + sec));
+   }
+   function setVolume(v) {
+       const val = Number(v);
+       videoEl.volume = val;
+       videoEl.muted = val === 0;
+       if (val > 0) lastVolume = val;
+       updateVolumeIcon();
+       wakeHud();
+   }
+   function toggleMute() {
+       if (videoEl.muted || videoEl.volume === 0) {
+           videoEl.muted = false;
+           videoEl.volume = lastVolume || 1;
+           volSliderEl.value = String(videoEl.volume);
+       } else {
+           lastVolume = videoEl.volume || 1;
+           videoEl.muted = true;
+           volSliderEl.value = "0";
+       }
+       updateVolumeIcon();
+       wakeHud();
+   }
+   function handleFullscreen() {
+       wakeHud();
+       if (!document.fullscreenElement && !document.webkitFullscreenElement) (playerEl.requestFullscreen || playerEl.webkitRequestFullscreen)?.call(playerEl)?.catch(() => {});
+       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch(() => {});
+   }
+
+   function setCastUi(active, name = "Smart TV") {
+       document.getElementById("castBtn").classList.toggle("casting-active", active);
+       const badge = document.getElementById("castBadge");
+       badge.classList.toggle("hidden", !active);
+       badge.classList.toggle("flex", active);
+       document.getElementById("castDeviceLabel").textContent = `Cast: ${name}`;
+   }
+
+   window["__onGCastApiAvailable"] = (ok) => {
+       if (!ok || !window.cast?.framework) return;
+       const ctx = cast.framework.CastContext.getInstance();
+       ctx.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+       ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (ev) => {
+           if (ev.sessionState === cast.framework.SessionState.SESSION_STARTED || ev.sessionState === cast.framework.SessionState.SESSION_RESUMED) {
+               castSession = ctx.getCurrentSession();
+               setCastUi(true, castSession?.getCastDevice()?.friendlyName || "Smart TV");
+               keepLocalPlaying = true;
+               if (currentIndex >= 0) loadMediaOnCast(channels[currentIndex]);
+               if (currentType === "native" && videoEl.paused) videoEl.play().catch(() => {});
+           } else if (ev.sessionState === cast.framework.SessionState.SESSION_ENDED) {
+               castSession = null;
+               setCastUi(false);
+           }
+       });
+   };
+
+   async function triggerCast() {
+       if (currentIndex === -1) return;
+       const ch = channels[currentIndex];
+       keepLocalPlaying = true;
+       wakeHud();
+       if (currentType === "native" && videoEl.paused) videoEl.play().catch(() => {});
+
+       if (!isExternalType(currentType) && window.cast?.framework) {
+           try {
+               await cast.framework.CastContext.getInstance().requestSession();
+               if (videoEl.paused) videoEl.play().catch(() => {});
+               return;
+           } catch (e) { if (e === "cancel") return; }
+       }
+       if (!isExternalType(currentType) && "remote" in videoEl) {
+           try {
+               await videoEl.remote.prompt();
+               if (videoEl.paused) videoEl.play().catch(() => {});
+               return;
+           } catch (_) {}
+       }
+       document.getElementById("streamUrlCopy").value = getExternalUrl(ch);
+       tvModalEl.classList.remove("hidden"); tvModalEl.classList.add("flex");
+   }
+   function closeTvModal() { tvModalEl.classList.add("hidden"); tvModalEl.classList.remove("flex"); }
+   function copyStreamUrl() { const i = document.getElementById("streamUrlCopy"); i.select(); navigator.clipboard?.writeText(i.value); }
+
+   if ("remote" in videoEl) {
+       videoEl.remote.addEventListener("connect", () => {
+           setCastUi(true, "Smart TV");
+           if (keepLocalPlaying && videoEl.paused) videoEl.play().catch(() => {});
+       });
+       videoEl.remote.addEventListener("disconnect", () => setCastUi(false));
+   }
+
+   document.addEventListener("keydown", (e) => {
+       if (!pinModalEl.classList.contains("hidden")) { if (e.key === "Escape") closePinModal(); return; }
+       if (!tvModalEl.classList.contains("hidden")) { if (e.key === "Escape") closeTvModal(); return; }
+       if (document.activeElement === document.getElementById("searchInput")) return;
+       wakeHud();
+       if (e.key === "ArrowUp" || e.key === "ChannelUp") { e.preventDefault(); prevChannel(); }
+       else if (e.key === "ArrowDown" || e.key === "ChannelDown") { e.preventDefault(); nextChannel(); }
+       else if (isExternalType(currentType)) return;
+       else if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-10); }
+       else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(10); }
+       else if (e.key === " " || e.key === "MediaPlayPause") { e.preventDefault(); togglePlay(); }
+   });
+
+   playerEl.addEventListener("mousemove", () => wakeHud(4000));
+   playerEl.addEventListener("mouseenter", () => wakeHud(4000));
+   playerEl.addEventListener("pointerdown", () => wakeHud(4000));
+   playerEl.addEventListener("touchstart", () => wakeHud(4000), { passive: true });
+   playerEl.addEventListener("mouseleave", () => {
+       clearTimeout(hudHideTimer);
+       if (currentIndex >= 0 && !isExternalType(currentType)) {
+           hudHideTimer = setTimeout(() => setHudHidden(true), 800);
+       }
+   });
+
+   document.getElementById("searchInput").oninput = (e) => renderList(e.target.value);
+   syncBottomMenuByType(currentType);
+   setPlayUi(false);
+   updateVolumeIcon();
+   renderList();
+</script>
+</body>
+</html>

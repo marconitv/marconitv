@@ -518,6 +518,14 @@
        return "";
    }
 
+   <meta name="referrer" content="strict-origin-when-cross-origin">
+   <iframe
+  src="https://geo.dailymotion.com/player.html?video=TU_VIDEO_ID"
+  referrerpolicy="strict-origin-when-cross-origin"
+  allow="autoplay; fullscreen; picture-in-picture"
+  allowfullscreen
+></iframe>
+   
    function loadMediaOnCast(ch) {
        if (!castSession || !window.chrome?.cast?.media || !ch?.url || isExternalType(ch.type)) return;
        const mime = ch.url.toLowerCase().includes(".mpd") ? "application/dash+xml" : "application/x-mpegurl";
